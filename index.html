@@ -205,6 +205,20 @@
   .quest-reward{background:var(--soft);color:var(--ink);border-radius:14px;padding:12px 14px;font-weight:800;line-height:1.45;margin:12px 0}
   @media(max-width:560px){.hint-bar{align-items:flex-start;flex-direction:column}.onboard-card h2{font-size:28px}}
 
+
+  /* v9.1: baner aktualizacji aplikacji */
+  .update-banner{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:90;max-width:640px;margin:0 auto;background:var(--card);color:var(--ink);border:2px solid var(--accent);border-radius:20px;padding:16px 18px;box-shadow:0 18px 44px rgba(32,36,43,.22);display:flex;gap:14px;align-items:center}
+  body[data-theme="fantasy"] .update-banner{border:2px solid var(--accent)}
+  body[data-theme="scifi"] .update-banner{border-radius:12px}
+  .update-banner .grow{flex:1;line-height:1.45}
+  .update-banner strong{display:block;font-size:18px;margin-bottom:2px}
+  .update-banner .muted{color:var(--muted)}
+  .update-actions{display:flex;gap:8px;flex-wrap:wrap;flex:0 0 auto}
+  .update-actions button{font-weight:800;padding:12px 16px}
+  .update-actions .refresh{background:var(--accent);color:var(--on-accent);border:0}
+  /* W trakcie questa baner nie przerywa — pokazuje się dopiero po wyjściu z questa. */
+  body.quest-mode .update-banner{display:none!important}
+  @media(max-width:560px){.update-banner{align-items:flex-start;flex-direction:column}.update-actions{width:100%}.update-actions button{flex:1}}
 </style>
 </head>
 <body>
@@ -220,7 +234,15 @@
       </section>
     </div>
   </div>
-  <div class="kicker hide-in-quest" id="kicker">Jedna Rzecz · prototyp v9 · pulpit</div>
+
+  <div class="update-banner hidden" id="updateBanner" role="status" aria-live="polite">
+    <div class="grow"><strong>Jest nowa wersja aplikacji</strong><span class="muted">Odśwież, kiedy Ci pasuje. Twoje dane zostają na miejscu.</span></div>
+    <div class="update-actions">
+      <button type="button" class="refresh" id="updateRefreshBtn">Odśwież teraz</button>
+      <button type="button" id="updateLaterBtn">Później</button>
+    </div>
+  </div>
+  <div class="kicker hide-in-quest" id="kicker">Jedna Rzecz · prototyp v9.1 · pulpit</div>
   <h1 class="hide-in-quest">Pomóż mi zacząć</h1>
   <p class="lead hide-in-quest">Powiedz, co odkładasz. Każde zadanie to jedno jasne polecenie i krótka checklista na jednym ekranie. Mniejsze kroki zobaczysz tylko, gdy sam o nie poprosisz. Bez poczucia winy.</p>
 
@@ -453,7 +475,7 @@
     <div class="saved" id="savedList"></div>
   </section>
 
-  <p class="note hide-in-quest"><strong>Zasada produktu:</strong> aplikacja jest darmowa — bez opłat, bez subskrypcji i bez mikrotransakcji, żeby mogła pomóc jak największej liczbie osób. Jeśli ktoś chce, może dobrowolnie wesprzeć jej rozwój (zakładka Profil). To klikalny prototyp v9 — działa offline w jednym pliku, a mikrofon wymaga HTTPS (albo localhost) i Twojej zgody.</p>
+  <p class="note hide-in-quest"><strong>Zasada produktu:</strong> aplikacja jest darmowa — bez opłat, bez subskrypcji i bez mikrotransakcji, żeby mogła pomóc jak największej liczbie osób. Jeśli ktoś chce, może dobrowolnie wesprzeć jej rozwój (zakładka Profil). To klikalny prototyp v9.1 — działa offline w jednym pliku, a mikrofon wymaga HTTPS (albo localhost) i Twojej zgody.</p>
 
   <nav class="bottom-nav hide-in-quest" id="bottomNav" aria-label="Główna nawigacja">
     <button type="button" data-nav="pulpit">🏠<br>Pulpit</button>
@@ -2260,7 +2282,70 @@ renderHints();
 if(shouldShowOnboarding())openOnboarding(false);
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){});});}
+/* ---------- v9.1: automatyczne aktualizacje PWA ----------
+   Publikacja nowej wersji: zawsze wgraj razem nowy index.html i sw.js
+   z podbitą wersją cache w sw.js (np. jedna-rzecz-v9.2). Dane użytkownika
+   są w localStorage i aktualizacja ich nie rusza. */
+(function(){
+  "use strict";
+  var banner=document.getElementById("updateBanner");
+  var refreshBtn=document.getElementById("updateRefreshBtn");
+  var laterBtn=document.getElementById("updateLaterBtn");
+  var updateReady=false;
+  var dismissedThisSession=false; /* „Później” chowa baner tylko do następnego otwarcia */
+
+  function showUpdateBanner(){
+    if(!banner||dismissedThisSession)return;
+    /* W trybie questa CSS ukrywa baner; po wyjściu z questa sam się pokaże. */
+    banner.classList.remove("hidden");
+  }
+  function markUpdateReady(){
+    if(updateReady)return;
+    updateReady=true;
+    showUpdateBanner();
+  }
+  if(refreshBtn)refreshBtn.addEventListener("click",function(){window.location.reload();});
+  if(laterBtn)laterBtn.addEventListener("click",function(){
+    dismissedThisSession=true;
+    if(banner)banner.classList.add("hidden");
+  });
+
+  if(!("serviceWorker" in navigator))return;
+  /* Czy strona była już obsługiwana przez service workera przy otwarciu?
+     Jeśli nie, to pierwsza instalacja — bez banera. */
+  var hadController=!!navigator.serviceWorker.controller;
+
+  navigator.serviceWorker.addEventListener("controllerchange",function(){
+    /* Nowy service worker przejął kontrolę, a na ekranie jest jeszcze stara
+       wersja kodu — zaproponuj odświeżenie, nie przeładowuj sam. */
+    if(hadController)markUpdateReady();
+  });
+
+  function register(){
+    navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(reg){
+      function checkForUpdate(){try{var p=reg.update();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+      /* Nowa wersja mogła czekać już przy otwarciu aplikacji. */
+      if(reg.waiting&&navigator.serviceWorker.controller)markUpdateReady();
+      reg.addEventListener("updatefound",function(){
+        var worker=reg.installing;
+        if(!worker)return;
+        worker.addEventListener("statechange",function(){
+          if(worker.state==="installed"&&navigator.serviceWorker.controller)markUpdateReady();
+        });
+      });
+      /* Sprawdzenie przy każdym otwarciu aplikacji… */
+      checkForUpdate();
+      /* …przy powrocie do aplikacji z tła… */
+      document.addEventListener("visibilitychange",function(){
+        if(document.visibilityState==="visible")checkForUpdate();
+      });
+      /* …i co godzinę, gdy aplikacja jest otwarta. */
+      setInterval(checkForUpdate,60*60*1000);
+    }).catch(function(){});
+  }
+  if(document.readyState==="complete")register();
+  else window.addEventListener("load",register);
+})();
 </script>
 </body>
 </html>
