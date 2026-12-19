@@ -206,7 +206,7 @@
   @media(max-width:560px){.hint-bar{align-items:flex-start;flex-direction:column}.onboard-card h2{font-size:28px}}
 
 
-  /* v9.1: baner aktualizacji aplikacji */
+  /* v9.2: baner aktualizacji aplikacji */
   .update-banner{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:90;max-width:640px;margin:0 auto;background:var(--card);color:var(--ink);border:2px solid var(--accent);border-radius:20px;padding:16px 18px;box-shadow:0 18px 44px rgba(32,36,43,.22);display:flex;gap:14px;align-items:center}
   body[data-theme="fantasy"] .update-banner{border:2px solid var(--accent)}
   body[data-theme="scifi"] .update-banner{border-radius:12px}
@@ -219,6 +219,17 @@
   /* W trakcie questa baner nie przerywa — pokazuje się dopiero po wyjściu z questa. */
   body.quest-mode .update-banner{display:none!important}
   @media(max-width:560px){.update-banner{align-items:flex-start;flex-direction:column}.update-actions{width:100%}.update-actions button{flex:1}}
+
+  /* v9.2: zadania bez narzucanych kroków, terminy z godziną */
+  .widget input[type="time"],.guide-date input[type="time"]{width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;font:inherit;font-size:16px;background:var(--input-bg);color:var(--ink);margin:6px 0}
+  .visit-datetime{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .guide-datetime{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .quest-exits{display:grid;gap:10px;margin-top:12px}
+  .quest-exits .row{margin-top:0}
+  #ownWayBtn{border:2px solid var(--accent);color:var(--accent);font-weight:800;background:var(--btn-bg)}
+  #removeQuestBtn{color:var(--muted)}
+  .checklist-note{margin:10px 0 0}
+  @media(max-width:480px){.visit-datetime,.guide-datetime{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -242,9 +253,9 @@
       <button type="button" id="updateLaterBtn">Później</button>
     </div>
   </div>
-  <div class="kicker hide-in-quest" id="kicker">Jedna Rzecz · prototyp v9.1 · pulpit</div>
+  <div class="kicker hide-in-quest" id="kicker">Jedna Rzecz · prototyp v9.2 · pulpit</div>
   <h1 class="hide-in-quest">Pomóż mi zacząć</h1>
-  <p class="lead hide-in-quest">Powiedz, co odkładasz. Każde zadanie to jedno jasne polecenie i krótka checklista na jednym ekranie. Mniejsze kroki zobaczysz tylko, gdy sam o nie poprosisz. Bez poczucia winy.</p>
+  <p class="lead hide-in-quest">Powiedz, co odkładasz. Każde zadanie to jedno jasne polecenie na jednym ekranie. Checklista jest tylko podpowiedzią — możesz ją ukryć i zrobić zadanie po swojemu. Mniejsze kroki zobaczysz tylko, gdy sam o nie poprosisz. Bez poczucia winy.</p>
 
 
   <div id="dashboardWrap" class="hide-in-quest" data-section="pulpit">
@@ -285,7 +296,7 @@
 
   <section class="card hide-in-quest" id="trainerCard" data-section="trener">
     <h2 id="trainerTitle">Nowy cel z trenerem</h2>
-    <p class="note" id="trainerIntro">Wybierz coś nowego, a trener ułoży łańcuch questów z rosnącą trudnością. Każdy etap to polecenie z krótką checklistą — rozbijesz go na mniejsze kroki tylko, gdy zechcesz. Ukończony etap odblokowuje następny i daje bonus XP.</p>
+    <p class="note" id="trainerIntro">Wybierz coś nowego, a trener ułoży łańcuch questów z rosnącą trudnością. Każdy etap to jedno polecenie z opcjonalną checklistą-podpowiedzią — rozbijesz go na mniejsze kroki tylko, gdy zechcesz. Ukończony etap odblokowuje następny i daje bonus XP.</p>
     <div id="trainerSetup">
       <div class="chips" id="goalChoices">
         <button type="button" data-goal="running">🏃 Bieganie rano</button>
@@ -385,7 +396,7 @@
 
   <section class="card hide-in-quest" id="libraryCard" data-section="przewodnik">
     <h2>Biblioteka przewodników</h2>
-    <p class="note">Gotowe zestawy niezależne od profilu. Każdy to jedno polecenie i checklista — dodaj do kolejki questów jednym przyciskiem.</p>
+    <p class="note">Gotowe zestawy niezależne od profilu. Każdy to jedno polecenie i opcjonalna checklista-podpowiedź — dodaj do kolejki questów jednym przyciskiem.</p>
     <p class="note" id="libraryNote" aria-live="polite"></p>
     <div class="guide-grid" id="libraryList"></div>
   </section>
@@ -399,6 +410,8 @@
     <div class="step" id="stepText"></div>
     <div class="task" id="taskEcho"></div>
     <div class="quest-reward hidden" id="questReward"></div>
+    <p class="note checklist-note" id="checklistNote">Checklista to tylko podpowiedź. Nie musisz odhaczać pozycji ani robić ich w tej kolejności.</p>
+    <button type="button" class="ghost" id="toggleChecklistBtn">Ukryj checklistę</button>
     <div class="checklist" id="questChecklist"></div>
     <div class="small-steps hidden" id="smallStepsList"></div>
     <div class="chips" id="durations">
@@ -413,9 +426,15 @@
       <button class="done big-done" id="doneBtn">Zrobione ✓</button>
       <button id="smallerBtn">Za trudne — rozbij to</button>
     </div>
-    <div class="row">
-      <button id="skipStepBtn">Pomiń ten quest</button>
-      <button id="laterBtn">Odłóż na później, bez winy</button>
+    <div class="quest-exits">
+      <div class="row">
+        <button id="ownWayBtn">Zrobione po swojemu</button>
+        <button id="skipStepBtn">Pomiń ten krok</button>
+      </div>
+      <div class="row">
+        <button id="removeQuestBtn">Nie chcę tego zadania</button>
+        <button id="laterBtn">Odłóż na później, bez winy</button>
+      </div>
     </div>
     <button class="ghost hidden" id="backChecklistBtn">Wróć do checklisty</button>
     <p class="note" id="feedback" aria-live="polite"></p>
@@ -457,13 +476,14 @@
 
   <section class="card hide-in-quest" id="routinesCard" data-section="questy">
     <h2>Codzienne rutyny</h2>
-    <p class="note">Wybierz rutynę: jedno polecenie i checklista do odhaczenia. Pominięty dzień niczego nie psuje — nie ma streaków do stracenia.</p>
+    <p class="note">Wybierz rutynę: jedno polecenie i opcjonalna checklista-podpowiedź. Nie musisz odhaczać pozycji ani robić ich w tej kolejności. Pominięty dzień niczego nie psuje — nie ma streaków do stracenia.</p>
     <div class="chips" id="routines">
       <button type="button" data-routine="morning">Poranek</button>
       <button type="button" data-routine="evening">Wieczór</button>
       <button type="button" data-routine="home">Dom w 10 minut</button>
     </div>
     <div class="agent hidden" id="routineCommand"></div>
+    <button type="button" class="ghost hidden" id="toggleRoutineBtn">Ukryj checklistę rutyny</button>
     <div class="routine" id="routineList"></div>
     <p class="note" id="routineProgress"></p>
   </section>
@@ -475,7 +495,7 @@
     <div class="saved" id="savedList"></div>
   </section>
 
-  <p class="note hide-in-quest"><strong>Zasada produktu:</strong> aplikacja jest darmowa — bez opłat, bez subskrypcji i bez mikrotransakcji, żeby mogła pomóc jak największej liczbie osób. Jeśli ktoś chce, może dobrowolnie wesprzeć jej rozwój (zakładka Profil). To klikalny prototyp v9.1 — działa offline w jednym pliku, a mikrofon wymaga HTTPS (albo localhost) i Twojej zgody.</p>
+  <p class="note hide-in-quest"><strong>Zasada produktu:</strong> aplikacja jest darmowa — bez opłat, bez subskrypcji i bez mikrotransakcji, żeby mogła pomóc jak największej liczbie osób. Jeśli ktoś chce, może dobrowolnie wesprzeć jej rozwój (zakładka Profil). To klikalny prototyp v9.2 — działa offline w jednym pliku, a mikrofon wymaga HTTPS (albo localhost) i Twojej zgody.</p>
 
   <nav class="bottom-nav hide-in-quest" id="bottomNav" aria-label="Główna nawigacja">
     <button type="button" data-nav="pulpit">🏠<br>Pulpit</button>
@@ -624,7 +644,7 @@ renderSurvey();
 
 /* ---------- Agent zadań: ton komunikatów ---------- */
 const TONE={
-  calm:{start:"Jedna sprawa na tym ekranie: polecenie i krótka checklista. Odhaczaj w swoim tempie.",
+  calm:{start:"Jedna sprawa na tym ekranie: jedno polecenie. Checklista jest tylko podpowiedzią — zrób to po swojemu, w swoim tempie.",
         smaller:"Rozbite na mniejsze, konkretne kroki. Robisz tylko podświetlony, reszta czeka.",
         done:"Zrobione. Kolejny krok jest już na ekranie.",
         timerEnd:"Czas minął. Możesz skończyć na tym, co masz, albo dokończyć checklistę.",
@@ -635,7 +655,7 @@ const TONE={
         trainerNext:"Trener: etap zaliczony. Następny czeka w kolejce, kiedy będziesz gotowy — bez pośpiechu.",
         trainerAll:"Trener: cały łańcuch ukończony. To już nawyk, a nie jednorazowy wysiłek.",
         trainerResign:"Trener: cel odłożony bez kary. Możesz wrócić do niego albo wybrać inny."},
-  direct:{start:"Jedno polecenie, jedna checklista. Odhaczaj i zamykaj temat.",
+  direct:{start:"Jedno polecenie. Checklista jest opcjonalna — zamknij temat po swojemu.",
         smaller:"Rozbite. Tylko podświetlony krok, potem następny.",
         done:"Zrobione. Następny krok na ekranie.",
         timerEnd:"Koniec czasu. Decyzja: dokańczasz checklistę czy stop na dziś.",
@@ -738,7 +758,8 @@ function planFor(task){
 function questFromPlan(task,plan,extra){
   const q={id:Date.now()+Math.floor(Math.random()*100000),task:task,command:plan.command,
     checklist:plan.checklist.map(function(label){return {label:label,done:false};}),
-    smallSteps:plan.small.slice(),stepIndex:0,awardedChecklist:[],
+    smallSteps:plan.small.slice(),stepIndex:0,awardedChecklist:[],checklistHidden:false,
+    stepsRequested:!!(profile&&profile.stepSize==="tiny"),
     mode:(profile&&profile.stepSize==="tiny")?"steps":"checklist",done:false};
   return Object.assign(q,extra||{});
 }
@@ -1102,12 +1123,21 @@ let energy="mid", minutes=5, remaining=300, timer=null;
 let current=null; // {id, task, steps, stepIndex, smallerLevel}
 function migrateQuest(t){
   if(!t||typeof t!=="object")return t;
-  if(Array.isArray(t.checklist)&&t.command)return t;
+  if(Array.isArray(t.checklist)&&t.command){
+    if(typeof t.checklistHidden!=="boolean")t.checklistHidden=false;
+    if(!Array.isArray(t.awardedChecklist))t.awardedChecklist=[];
+    /* Kroki tylko, gdy użytkownik sam o nie poprosił albo wybrał je w ankiecie.
+       Stare zadania bez tej flagi wracają do jednego polecenia z checklistą. */
+    if(t.mode==="steps"&&!t.stepsRequested&&!(profile&&profile.stepSize==="tiny"))t.mode="checklist";
+    if(t.mode!=="steps")t.mode="checklist";
+    return t;
+  }
   const plan=planFor(t.task||"Zadanie, które odkładam");
   t.command=plan.command;
   t.checklist=plan.checklist.map(function(label){return {label:label,done:false};});
-  t.smallSteps=plan.small; t.stepIndex=0; t.awardedChecklist=[];
-  t.mode=(profile&&profile.stepSize==="tiny")?"steps":"checklist";
+  t.smallSteps=plan.small; t.stepIndex=0; t.awardedChecklist=[]; t.checklistHidden=false;
+  t.stepsRequested=!!(profile&&profile.stepSize==="tiny");
+  t.mode=t.stepsRequested?"steps":"checklist";
   delete t.steps; delete t.smallerLevel;
   return t;
 }
@@ -1129,12 +1159,17 @@ function showStep(){
   $("#stepText").textContent=current.command;
   $("#taskEcho").textContent=words().quest+": "+current.task;
   const inSteps=current.mode==="steps";
-  $("#questChecklist").classList.toggle("hidden",inSteps);
+  const checklistHidden=!!current.checklistHidden;
+  $("#questChecklist").classList.toggle("hidden",inSteps||checklistHidden);
   $("#smallStepsList").classList.toggle("hidden",!inSteps);
   $("#smallerBtn").classList.toggle("hidden",inSteps);
   $("#backChecklistBtn").classList.toggle("hidden",!inSteps);
+  $("#checklistNote").classList.toggle("hidden",inSteps);
+  $("#toggleChecklistBtn").classList.toggle("hidden",inSteps);
+  $("#toggleChecklistBtn").textContent=checklistHidden?"Pokaż checklistę":"Ukryj checklistę";
   $("#doneBtn").textContent=inSteps?"Zrobione ✓ — następny krok":"Zrobione ✓";
-  $("#skipStepBtn").textContent=inSteps?"Pomiń ten krok":"Pomiń ten quest";
+  $("#skipStepBtn").classList.toggle("hidden",!inSteps);
+  $("#skipStepBtn").textContent="Pomiń ten krok";
   if(inSteps){
     $("#questProgress").textContent="Krok "+(current.stepIndex+1)+" z "+current.smallSteps.length+" (rozbite na życzenie)";
     $("#questBarFill").style.width=((current.stepIndex+1)/current.smallSteps.length*100)+"%";
@@ -1144,7 +1179,7 @@ function showStep(){
     }).join("");
   }else{
     const done=checklistDoneCount(current), total=current.checklist.length;
-    $("#questProgress").textContent="Checklista: "+done+" z "+total+" odhaczone";
+    $("#questProgress").textContent=checklistHidden?"Jedno polecenie. Checklista ukryta — robisz po swojemu.":"Checklista (opcjonalna): "+done+" z "+total+" odhaczone";
     $("#questBarFill").style.width=(total?done/total*100:0)+"%";
     $("#questChecklist").innerHTML=current.checklist.map(function(item,i){
       return '<button type="button" class="check-item'+(item.done?" checked":"")+'" data-check="'+i+'" aria-pressed="'+!!item.done+'">'+
@@ -1161,20 +1196,40 @@ function toggleChecklistItem(i){
     gainXP(5); questXpEarned+=5;
     $("#questXp").textContent="+"+questXpEarned+" "+words().xp+" w tym queście";
   }
-  if(current.checklist.every(function(x){return x.done;})){completeQuest(false);return;}
+  if(current.checklist.length&&current.checklist.every(function(x){return x.done;})){
+    $("#feedback").textContent="Wszystkie podpowiedzi odhaczone. Jeśli sprawa jest zamknięta, naciśnij „Zrobione”.";
+  }
   showStep(); saveQueue();
 }
 function breakDown(){
   if(!current)return;
-  current.mode="steps"; current.stepIndex=0;
+  current.mode="steps"; current.stepsRequested=true; current.stepIndex=0;
   showStep(); saveQueue();
   $("#feedback").textContent=tone().smaller;
 }
 function backToChecklist(){
   if(!current)return;
-  current.mode="checklist";
+  current.mode="checklist"; current.stepsRequested=false;
   showStep(); saveQueue();
-  $("#feedback").textContent="Wracamy do checklisty — jedna sprawa, jeden ekran.";
+  $("#feedback").textContent="Wracamy do jednego polecenia. Checklista jest tylko podpowiedzią.";
+}
+function toggleChecklist(){
+  if(!current||current.mode==="steps")return;
+  current.checklistHidden=!current.checklistHidden;
+  showStep(); saveQueue();
+  $("#feedback").textContent=current.checklistHidden
+    ? "Checklista ukryta. Zostaje jedno polecenie — zrób je po swojemu."
+    : "Checklista widoczna jako podpowiedź. Nadal nie musisz jej odhaczać.";
+}
+function removeCurrentQuest(){
+  if(!current)return;
+  const removedId=current.id;
+  queue=queue.filter(function(t){return t.id!==removedId;});
+  current=null;
+  store.set("jr2_tasks",queue.slice(0,20));
+  setTimer(); renderQueue();
+  exitQuestMode();
+  $("#queueNote").textContent="Zadanie usunięte z kolejki. Bez kary i bez rozliczania.";
 }
 function enterQuestMode(){
   document.body.classList.add("quest-mode");
@@ -1197,13 +1252,20 @@ function startQuest(quest){
   $("#doneCard").classList.add("hidden");
   $("#stepCard").classList.remove("hidden");
   enterQuestMode();
-  $("#feedback").textContent=energy==="low"?"Tryb niskiej energii: odhacz tyle, ile możesz — reszta może poczekać.":"";
+  $("#feedback").textContent=energy==="low"?"Tryb niskiej energii: zrób tyle, ile możesz, po swojemu — reszta może poczekać.":"";
   agentSay("start"); showStep(); setTimer(); saveQueue();
 }
-function completeQuest(skipped){
+function completeQuest(skipped,ownWay){
   if(!current)return;
   const finished=current;
   const finishedId=current.id;
+  // „Zrobione po swojemu” daje pełne XP także za nieodhaczoną checklistę/kroki.
+  if(ownWay){
+    let remainingXp=0;
+    if(finished.mode==="steps")remainingXp=Math.max(0,finished.smallSteps.length-(finished.stepIndex||0))*5;
+    else remainingXp=Math.max(0,finished.checklist.length-(finished.awardedChecklist||[]).length)*5;
+    if(remainingXp){gainXP(remainingXp);questXpEarned+=remainingXp;}
+  }
   // XP za ukończenie + bonus za quest trenera
   let questBonus=25+(finished.trainer?25:0);
   gainXP(questBonus); questXpEarned+=questBonus;
@@ -1232,14 +1294,14 @@ function completeQuest(skipped){
   $("#levelUpBanner").classList.toggle("hidden",!leveled);
   if(leveled)$("#levelUpBanner").textContent="⭐ LEVEL UP! "+words().level+" "+levelOf(character.xp)+" ⭐";
   $("#xpGain").textContent="+"+questXpEarned+" "+words().xp+(finished.trainer?" (w tym bonus trenera)":"");
-  $("#doneMsg").textContent=(skipped?"Ostatni krok pominięty. ":"")+tone().questDone+(trainerNote?" "+trainerNote:"");
+  $("#doneMsg").textContent=(ownWay?"Zrobione po swojemu — tak też się liczy. ":(skipped?"Ostatni krok pominięty. ":""))+tone().questDone+(trainerNote?" "+trainerNote:"");
   const left=queue.length;
   $("#queueRemaining").textContent=left===0
     ? "Kolejka jest pusta. Wszystko, co tu było, masz już z głowy."
     : "W kolejce zostało questów: "+left+". Możesz od razu wziąć następny albo skończyć na dziś.";
   $("#nextQuestBtn").classList.toggle("hidden",left===0);
   if(left>0)$("#nextQuestBtn").textContent=words().next+" (zostało: "+left+")";
-  if(skipped&&finished.mode!=="steps"){
+  if(skipped&&finished.mode!=="steps"&&!ownWay){
     activeRewardClaim=null; renderRewardClaim();
   }else{
     startRewardClaim(leveled?"level":(finished.trainer?"trainer":"quest"),
@@ -1315,7 +1377,10 @@ $("#questChecklist").addEventListener("click",function(e){
 });
 $("#backChecklistBtn").onclick=backToChecklist;
 $("#smallerBtn").onclick=breakDown;
-$("#skipStepBtn").onclick=function(){ advanceStep(true); };
+$("#toggleChecklistBtn").onclick=toggleChecklist;
+$("#ownWayBtn").onclick=function(){ completeQuest(false,true); };
+$("#removeQuestBtn").onclick=removeCurrentQuest;
+$("#skipStepBtn").onclick=function(){ if(current&&current.mode==="steps")advanceStep(true); };
 $("#laterBtn").onclick=function(){
   // Wychodzi z trybu questów; quest zostaje w kolejce z bieżącym krokiem.
   saveQueue();
@@ -1335,8 +1400,8 @@ function renderQueue(){
   $("#savedList").innerHTML=queue.map(function(t,i){
     return '<button type="button" data-id="'+t.id+'">'+words().quest+" "+(i+1)+": "+escapeHtml(t.task)+
       "<small>"+(t.mode==="steps"
-        ? "rozbite na kroki: "+(t.stepIndex+1)+" z "+t.smallSteps.length
-        : "checklista: "+checklistDoneCount(t)+" z "+t.checklist.length+" odhaczone")+
+        ? "rozbite na kroki na Twoje życzenie: "+(t.stepIndex+1)+" z "+t.smallSteps.length
+        : "jedno polecenie, checklista opcjonalna: "+checklistDoneCount(t)+" z "+t.checklist.length+" odhaczone")+
       " — dotknij, żeby zacząć ten quest</small></button>";
   }).join("");
 }
@@ -1529,24 +1594,42 @@ const PERSONAL_GUIDES=[
   small:["Ustaw krzesło i wysokość monitora","Uporządkuj kable na biurku","Sprawdź sprzęt i zrób aktualizacje"]}
 ];
 
-/* ---------- v8: daty i przypomnienia w przewodniku ---------- */
+/* ---------- v8/v9.2: daty i godziny w przewodniku ---------- */
 let guideDates=store.get("jr8_guideDates",{});
 if(!guideDates||typeof guideDates!=="object"||Array.isArray(guideDates))guideDates={};
 let attentionMsg="";
 function saveGuideDates(){store.set("jr8_guideDates",guideDates);}
-function guideDateOf(g){return guideDates[g.id]||"";}
-function guideStatusLabel(dateStr){
-  const n=daysUntil(dateStr);
-  if(n<0)return "Termin minął — załatwmy to teraz, bez rozliczania";
-  if(n===0)return "Termin: dziś";
-  if(n===1)return "Termin: jutro";
-  return "Termin za "+n+" dni";
+function validTime(time){return /^([01]\d|2[0-3]):[0-5]\d$/.test(time||"")?time:"";}
+function guideEntryOf(g){
+  const raw=guideDates[g.id];
+  /* Stary format: sama data jako tekst. Nowy: {date, time}. */
+  if(typeof raw==="string")return {date:raw,time:""};
+  if(raw&&typeof raw==="object")return {date:raw.date||"",time:validTime(raw.time)};
+  return {date:"",time:""};
+}
+function guideDateOf(g){return guideEntryOf(g).date;}
+function guideTimeOf(g){return guideEntryOf(g).time;}
+function formatDateTime(date,time){return date+(validTime(time)?" · "+time:"");}
+function compareDateTime(a,b){
+  if(a.date!==b.date)return a.date<b.date?-1:1;
+  const at=validTime(a.time)||"99:99", bt=validTime(b.time)||"99:99";
+  return at<bt?-1:(at>bt?1:0);
+}
+function guideStatusLabel(dateStr,time){
+  const n=daysUntil(dateStr), suffix=validTime(time)?" "+time:"";
+  if(n<0)return "Termin minął"+suffix+" — załatwmy to teraz, bez rozliczania";
+  if(n===0)return "Termin: dziś"+suffix;
+  if(n===1)return "Termin: jutro"+suffix;
+  return "Termin za "+n+" dni"+suffix;
 }
 function datedGuideItems(){
   const cards=lifeProfile?guideCardsFor(lifeProfile):PERSONAL_GUIDES;
-  return cards.filter(function(g){return g.dated&&guideDates[g.id];})
-    .map(function(g){return {guide:g,date:guideDates[g.id],days:daysUntil(guideDates[g.id])};})
-    .sort(function(a,b){return a.date<b.date?-1:(a.date>b.date?1:0);});
+  return cards.filter(function(g){return g.dated&&guideDateOf(g);})
+    .map(function(g){
+      const entry=guideEntryOf(g);
+      return {guide:g,date:entry.date,time:entry.time,days:daysUntil(entry.date)};
+    })
+    .sort(compareDateTime);
 }
 function attentionItems(){
   return datedGuideItems().filter(function(it){return it.days<=14;});
@@ -1562,31 +1645,37 @@ function todayStr(){
   const d=new Date();
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
-function setGuideDate(id,date){
-  if(date)guideDates[id]=date; else delete guideDates[id];
+function setGuideDate(id,date,time){
+  const current=guideEntryOf({id:id});
+  const nextTime=time===undefined?current.time:validTime(time);
+  if(date||nextTime)guideDates[id]={date:date||"",time:nextTime};
+  else delete guideDates[id];
   saveGuideDates(); renderGuide(); renderDashboardSafe();
 }
 function markGuideDone(g){
-  const date=guideDates[g.id]||todayStr();
+  const entry=guideEntryOf(g);
+  const date=entry.date||todayStr(), time=entry.time;
   gainXP(25);
   let next="";
   if(g.repeatMonths){
     const base=daysUntil(date)<0?todayStr():date;
     next=addMonthsStr(base,g.repeatMonths);
-    guideDates[g.id]=next;
+    guideDates[g.id]={date:next,time:time};
   }else{
     delete guideDates[g.id];
   }
   saveGuideDates();
-  attentionMsg="„"+g.title+"” załatwione ✓ +25 XP."+(next?" Następny termin: "+next+" ("+whenLabel(next)+"). Karta wróci, gdy termin się zbliży.":" Ustaw nowy termin na karcie w przewodniku, kiedy będziesz znać datę.");
+  attentionMsg="„"+g.title+"” załatwione ✓ +25 XP."+(next?" Następny termin: "+formatDateTime(next,time)+" ("+whenLabel(next,time)+"). Karta wróci, gdy termin się zbliży.":" Ustaw nowy termin na karcie w przewodniku, kiedy będziesz znać datę.");
   renderGuide(); renderDashboardSafe();
   const note=$("#guideNote"); if(note)note.textContent=attentionMsg;
 }
 function addGuideQuest(g){
-  const date=guideDates[g.id];
-  const quest=questFromPlan(g.title+(date?" ("+whenLabel(date)+")":""),{
-    command:g.command+(date?" Termin: "+date+" ("+whenLabel(date)+").":""),
-    checklist:g.checklist.slice(), small:g.small.slice()
+  const entry=guideEntryOf(g), date=entry.date, time=entry.time;
+  const checklist=g.checklist.slice();
+  if(date)checklist.unshift("Termin: "+formatDateTime(date,time)+" ("+whenLabel(date,time)+")");
+  const quest=questFromPlan(g.title+(date?" ("+whenLabel(date,time)+")":""),{
+    command:g.command+(date?" Termin: "+formatDateTime(date,time)+" ("+whenLabel(date,time)+").":""),
+    checklist:checklist, small:g.small.slice()
   });
   queue.push(quest); saveQueue();
   attentionMsg="Dodano „"+g.title+"” do kolejki questów.";
@@ -1601,15 +1690,17 @@ function guideCardsFor(lp){
 function guideCardHtml(g,attr){
   let html='<article class="guide-card"><span class="badge">'+escapeHtml(g.cat)+'</span>'+
     '<span class="cycle">'+escapeHtml(g.cycle)+'</span><h3>'+escapeHtml(g.title)+'</h3>'+
-    '<p class="cmd">'+escapeHtml(g.command)+'</p><ul>'+
+    '<p class="cmd">'+escapeHtml(g.command)+'</p><p class="muted">Podpowiedź (opcjonalnie, kolejność dowolna):</p><ul>'+
     g.checklist.map(function(c){return "<li>"+escapeHtml(c)+"</li>";}).join("")+"</ul>";
   if(g.dated){
-    const date=guideDateOf(g);
+    const entry=guideEntryOf(g), date=entry.date, time=entry.time;
     html+='<div class="guide-date"><label for="gd-'+g.id+'">'+escapeHtml(g.dateQ||"Kiedy jest termin?")+'</label>'+
-      '<input type="date" id="gd-'+g.id+'" data-guide-date="'+g.id+'" value="'+escapeHtml(date)+'" aria-label="'+escapeHtml(g.dateQ||"Data terminu")+'">';
+      '<div class="guide-datetime"><input type="date" id="gd-'+g.id+'" data-guide-date="'+g.id+'" value="'+escapeHtml(date)+'" aria-label="'+escapeHtml(g.dateQ||"Data terminu")+'">'+
+      '<input type="time" id="gt-'+g.id+'" data-guide-time="'+g.id+'" value="'+escapeHtml(time)+'" aria-label="Godzina terminu (opcjonalnie)"></div>'+
+      '<p class="muted">Godzina jest opcjonalna — dodaj ją, jeśli termin ma konkretną porę, np. wizyta u dentysty.</p>';
     if(date){
       const overdue=daysUntil(date)<0;
-      html+='<p class="date-status'+(overdue?" overdue":"")+'">'+escapeHtml(guideStatusLabel(date))+' ('+escapeHtml(date)+')</p>'+
+      html+='<p class="date-status'+(overdue?" overdue":"")+'">'+escapeHtml(guideStatusLabel(date,time))+' ('+escapeHtml(formatDateTime(date,time))+')</p>'+
         '<div class="row"><button type="button" data-guide-done="'+g.id+'">Załatwione ✓</button>'+
         '<button type="button" data-guide-clear="'+g.id+'">Usuń termin</button></div>';
     }else{
@@ -1624,7 +1715,7 @@ function renderGuide(){
   const cards=guideCardsFor(lifeProfile);
   $("#guideNote").textContent=!lifeProfile
     ? "Wypełnij „Twój kontekst życia” powyżej, a pokażemy karty dopasowane do Ciebie — bez samochodu nie zobaczysz kart samochodowych. Biblioteka poniżej działa zawsze."
-    : "Kart dopasowanych do Ciebie: "+cards.length+". Ustaw daty na kartach z terminem, a same pojawią się w „Najbliższych wizytach i terminach” i w „Wymaga uwagi”, gdy termin będzie w ciągu 14 dni. Przypomnienia działają po otwarciu aplikacji — bez powiadomień push.";
+    : "Kart dopasowanych do Ciebie: "+cards.length+". Ustaw daty i opcjonalne godziny na kartach z terminem, a same pojawią się w „Najbliższych wizytach i terminach” i w „Wymaga uwagi”, gdy termin będzie w ciągu 14 dni. Przypomnienia działają po otwarciu aplikacji — bez powiadomień push.";
   $("#guideList").innerHTML=cards.map(function(g){return guideCardHtml(g,"data-add-personal");}).join("");
   renderDashboardSafe();
 }
@@ -1642,15 +1733,19 @@ $("#guideList").addEventListener("click",function(e){
     return;
   }
   const clearBtn=e.target.closest("button[data-guide-clear]");
-  if(clearBtn){attentionMsg="";setGuideDate(clearBtn.dataset.guideClear,"");return;}
+  if(clearBtn){attentionMsg="";setGuideDate(clearBtn.dataset.guideClear,"","");return;}
   const b=e.target.closest("button[data-add-personal]"); if(!b)return;
   const g=PERSONAL_GUIDES.find(function(x){return x.id===b.dataset.addPersonal;});
   if(g){addGuideQuest(g);b.textContent="Dodano do kolejki ✓";}
 });
 $("#guideList").addEventListener("change",function(e){
-  const input=e.target.closest("input[data-guide-date]"); if(!input)return;
+  const dateInput=e.target.closest("input[data-guide-date]");
+  const timeInput=e.target.closest("input[data-guide-time]");
+  if(!dateInput&&!timeInput)return;
+  const id=dateInput?dateInput.dataset.guideDate:timeInput.dataset.guideTime;
+  const dateEl=document.getElementById("gd-"+id), timeEl=document.getElementById("gt-"+id);
   attentionMsg="";
-  setGuideDate(input.dataset.guideDate,input.value);
+  setGuideDate(id,dateEl?dateEl.value:"",timeEl?timeEl.value:"");
 });
 
 /* ---------- Biblioteka gotowych przewodników ---------- */
@@ -1706,7 +1801,7 @@ const ROUTINES={
   home:{command:"10 minut porządkowania mieszkania.",
     checklist:["Śmieci zebrane i wyniesione","Naczynia w kuchni, zlew pusty albo zmywarka włączona","Rzeczy z podłogi odłożone na miejsca","Stół i blat wolne"]}
 };
-let activeRoutine=null;
+let activeRoutine=null, routineChecklistHidden=false;
 function routineKey(){return "jr2_routine_"+new Date().toISOString().slice(0,10);}
 function renderRoutine(){
   if(!activeRoutine)return;
@@ -1714,13 +1809,19 @@ function renderRoutine(){
   const done=store.get(routineKey(),{})[activeRoutine]||[];
   $("#routineCommand").textContent=routine.command;
   $("#routineCommand").classList.remove("hidden");
+  $("#toggleRoutineBtn").classList.remove("hidden");
+  $("#toggleRoutineBtn").textContent=routineChecklistHidden?"Pokaż checklistę rutyny":"Ukryj checklistę rutyny";
+  $("#routineList").classList.toggle("hidden",routineChecklistHidden);
   $("#routineList").innerHTML=routine.checklist.map(function(item,i){
     return '<button type="button" data-i="'+i+'" class="'+(done.includes(i)?"done-step":"")+'">'+(done.includes(i)?"☑ ":"☐ ")+item+"</button>";
   }).join("");
   $("#routineProgress").textContent=done.length===routine.checklist.length
     ? "Rutyna zrobiona. Jutro zaczynamy od zera, bez rozliczania."
-    : "Odhaczone dziś: "+done.length+" z "+routine.checklist.length+". Odhacz tyle, ile możesz.";
+    : "Odhaczone dziś: "+done.length+" z "+routine.checklist.length+". To tylko podpowiedź — możesz zrobić rutynę po swojemu, bez odhaczania.";
 }
+$("#toggleRoutineBtn").onclick=function(){
+  routineChecklistHidden=!routineChecklistHidden; renderRoutine();
+};
 $("#routines").addEventListener("click",function(e){
   const key=e.target.dataset.routine; if(!key)return;
   activeRoutine=key;
@@ -1829,44 +1930,59 @@ $("#bottomNav").addEventListener("click",function(e){
   const b=e.target.closest("[data-nav]"); if(b)showSection(b.dataset.nav);
 });
 
-/* ---------- v7: wizyty i terminy ---------- */
+/* ---------- v7/v9.2: wizyty i terminy z opcjonalną godziną ---------- */
 let appointments=store.get("jr7_appointments",[]);
 if(!Array.isArray(appointments))appointments=[];
+/* Migracja: stare terminy bez godziny dostają time:"" i działają jak dotąd. */
+appointments=appointments.filter(function(a){return a&&a.name&&a.date;})
+  .map(function(a){return {id:a.id,name:a.name,date:a.date,time:validTime(a.time)};});
+let editingAppointmentId=null;
 function daysUntil(dateStr){
   const today=new Date(); today.setHours(0,0,0,0);
   const d=new Date(dateStr+"T00:00:00");
   return Math.round((d-today)/86400000);
 }
-function whenLabel(dateStr){
-  const n=daysUntil(dateStr);
-  if(n===0)return "dziś";
-  if(n===1)return "jutro";
-  if(n>1)return "za "+n+" dni";
-  if(n===-1)return "wczoraj";
-  return Math.abs(n)+" dni temu";
+function whenLabel(dateStr,time){
+  const n=daysUntil(dateStr), suffix=validTime(time)?" "+time:"";
+  if(n===0)return "dziś"+suffix;
+  if(n===1)return "jutro"+suffix;
+  if(n>1)return "za "+n+" dni"+suffix;
+  if(n===-1)return "wczoraj"+suffix;
+  return Math.abs(n)+" dni temu"+suffix;
 }
 function sortedAppointments(){
-  return appointments.slice().sort(function(a,b){return a.date<b.date?-1:(a.date>b.date?1:0);});
+  return appointments.slice().sort(compareDateTime);
 }
 function upcomingAppointments(){
   return sortedAppointments().filter(function(a){return daysUntil(a.date)>=0;});
 }
-function addAppointment(name,date){
+function addAppointment(name,date,time){
   name=(name||"").trim(); if(!name||!date)return null;
-  const a={id:Date.now()+Math.floor(Math.random()*100000),name:name,date:date};
+  const a={id:Date.now()+Math.floor(Math.random()*100000),name:name,date:date,time:validTime(time)};
   appointments.push(a); store.set("jr7_appointments",appointments);
+  renderDashboard();
+  return a;
+}
+function updateAppointment(id,name,date,time){
+  name=(name||"").trim(); if(!name||!date)return null;
+  const a=appointments.find(function(x){return x.id===id;});
+  if(!a)return null;
+  a.name=name; a.date=date; a.time=validTime(time);
+  editingAppointmentId=null;
+  store.set("jr7_appointments",appointments);
   renderDashboard();
   return a;
 }
 function removeAppointment(id){
   appointments=appointments.filter(function(a){return a.id!==id;});
+  if(editingAppointmentId===id)editingAppointmentId=null;
   store.set("jr7_appointments",appointments);
   renderDashboard();
 }
 function addPrepQuest(a){
-  const quest=questFromPlan("Przygotowanie: "+a.name+" ("+whenLabel(a.date)+")",{
-    command:"Przygotuj się na: "+a.name+" — "+a.date+" ("+whenLabel(a.date)+").",
-    checklist:["Termin i adres / miejsce znane","Dokumenty i potrzebne rzeczy przygotowane","Dojazd zaplanowany z zapasem czasu","Przypomnienie ustawione na dzień wcześniej"],
+  const quest=questFromPlan("Przygotowanie: "+a.name+" ("+whenLabel(a.date,a.time)+")",{
+    command:"Przygotuj się na: "+a.name+" — "+formatDateTime(a.date,a.time)+" ("+whenLabel(a.date,a.time)+").",
+    checklist:["Termin: "+formatDateTime(a.date,a.time)+" ("+whenLabel(a.date,a.time)+")","Adres / miejsce znane","Dokumenty i potrzebne rzeczy przygotowane","Dojazd zaplanowany z zapasem czasu"],
     small:["Sprawdź termin, adres i co trzeba zabrać","Przygotuj dokumenty i rzeczy w jednym miejscu","Zaplanuj dojazd i godzinę wyjścia"]
   });
   queue.push(quest); saveQueue();
@@ -1926,10 +2042,10 @@ function widgetHtml(id){
       '<p class="muted">'+escapeHtml(next.command)+'</p>'+
       '<button type="button" class="primary" data-dash="start-next">▶ Zacznij ten '+w.quest.toLowerCase()+'</button>';
     if(attn)return '<h3>Teraz najważniejsze</h3><div class="big">'+escapeHtml(attn.guide.title)+'</div>'+
-      '<p class="muted">'+escapeHtml(guideStatusLabel(attn.date))+' ('+attn.date+'). Kolejka jest pusta — możesz dodać to do questów.</p>'+
+      '<p class="muted">'+escapeHtml(guideStatusLabel(attn.date,attn.time))+' ('+formatDateTime(attn.date,attn.time)+'). Kolejka jest pusta — możesz dodać to do questów.</p>'+
       '<button type="button" class="primary" data-dash="guide-quest" data-id="'+attn.guide.id+'">Dodaj do questów</button>';
     if(visit)return '<h3>Teraz najważniejsze</h3><div class="big">'+escapeHtml(visit.name)+'</div>'+
-      '<p class="muted">Termin: '+visit.date+' ('+whenLabel(visit.date)+'). Kolejka jest pusta — możesz dodać przygotowanie.</p>'+
+      '<p class="muted">Termin: '+formatDateTime(visit.date,visit.time)+' ('+whenLabel(visit.date,visit.time)+'). Kolejka jest pusta — możesz dodać przygotowanie.</p>'+
       '<button type="button" class="primary" data-dash="prep" data-id="'+visit.id+'">Dodaj przygotowanie do kolejki</button>';
     return '<h3>Teraz najważniejsze</h3><div class="big">Czysto. Nic nie wisi nad głową.</div>'+
       '<p class="muted">Kolejka pusta i brak bliskich terminów. Jedna główna akcja na teraz: dodaj pierwsze zadanie głosem albo tekstem.</p>'+
@@ -1937,30 +2053,37 @@ function widgetHtml(id){
   }
   if(id==="visits"){
     const guideItems=datedGuideItems().map(function(it){
-      return {kind:"guide",id:it.guide.id,name:it.guide.title,date:it.date,guide:it.guide};
+      return {kind:"guide",id:it.guide.id,name:it.guide.title,date:it.date,time:it.time,guide:it.guide};
     });
     const apptItems=upcomingAppointments().map(function(a){
-      return {kind:"appt",id:a.id,name:a.name,date:a.date};
+      return {kind:"appt",id:a.id,name:a.name,date:a.date,time:a.time};
     });
-    const merged=guideItems.concat(apptItems)
-      .sort(function(a,b){return a.date<b.date?-1:(a.date>b.date?1:0);}).slice(0,4);
+    const merged=guideItems.concat(apptItems).sort(compareDateTime).slice(0,4);
     const items=merged.length?'<ul>'+merged.map(function(a){
       const n=daysUntil(a.date);
-      const label=n<0?"po terminie":whenLabel(a.date);
+      const label=n<0?"po terminie"+(a.time?" "+a.time:""):whenLabel(a.date,a.time);
       const buttons=a.kind==="guide"
         ? '<button type="button" class="mini-btn" data-dash="guide-quest" data-id="'+a.id+'" title="Dodaj do kolejki questów">Quest</button>'+
           '<button type="button" class="mini-btn" data-dash="guide-done" data-id="'+a.id+'" title="Oznacz jako załatwione">Załatwione ✓</button>'
         : '<button type="button" class="mini-btn" data-dash="prep" data-id="'+a.id+'" title="Dodaj przygotowanie do kolejki">Przygotuj</button>'+
+          '<button type="button" class="mini-btn" data-dash="edit-visit" data-id="'+a.id+'" title="Edytuj termin">Edytuj</button>'+
           '<button type="button" class="mini-btn" data-dash="del-visit" data-id="'+a.id+'" aria-label="Usuń termin">✕</button>';
       return '<li><span class="when'+(n<0?" overdue":(n<=1?" soon":""))+'">'+label+'</span>'+
-        '<span class="grow"><strong>'+escapeHtml(a.name)+'</strong><br><span class="muted">'+a.date+(a.kind==="guide"?" · z przewodnika":"")+'</span>'+
+        '<span class="grow"><strong>'+escapeHtml(a.name)+'</strong><br><span class="muted">'+formatDateTime(a.date,a.time)+(a.kind==="guide"?" · z przewodnika":"")+'</span>'+
         (n<0?'<br><span class="muted">Termin minął — załatwmy to teraz, bez rozliczania.</span>':"")+'</span>'+buttons+'</li>';
-    }).join("")+"</ul>":'<p class="muted">Brak nadchodzących wizyt i terminów. Dodaj pierwszy poniżej albo ustaw datę na karcie przewodnika — aplikacja pokaże, ile dni zostało.</p>';
+    }).join("")+"</ul>":'<p class="muted">Brak nadchodzących wizyt i terminów. Dodaj pierwszy poniżej albo ustaw datę i godzinę na karcie przewodnika — aplikacja pokaże, ile dni zostało.</p>';
+    const editing=appointments.find(function(a){return a.id===editingAppointmentId;})||null;
     return '<h3>Najbliższe wizyty i terminy</h3>'+items+
-      '<div class="visit-form"><input type="text" id="visitName" placeholder="np. dentysta, przegląd auta, OC…" aria-label="Nazwa wizyty lub terminu">'+
-      '<input type="date" id="visitDate" aria-label="Data wizyty lub terminu">'+
+      '<div class="visit-form"><label for="visitName">'+(editing?"Edytuj termin":"Dodaj termin")+'</label>'+
+      '<input type="text" id="visitName" placeholder="np. dentysta, przegląd auta, OC…" aria-label="Nazwa wizyty lub terminu" value="'+escapeHtml(editing?editing.name:"")+'">'+
+      '<div class="visit-datetime"><input type="date" id="visitDate" aria-label="Data wizyty lub terminu" value="'+escapeHtml(editing?editing.date:"")+'">'+
+      '<input type="time" id="visitTime" aria-label="Godzina wizyty lub terminu (opcjonalnie)" value="'+escapeHtml(editing?editing.time:"")+'"></div>'+
+      '<p class="muted">Godzina jest opcjonalna — dodaj ją, jeśli termin ma konkretną porę.</p>'+
       '<div class="row"><button type="button" data-dash="visit-mic">🎙 Podyktuj nazwę</button>'+
-      '<button type="button" class="done" data-dash="add-visit">Dodaj termin</button></div>'+
+      (editing
+        ? '<button type="button" class="done" data-dash="save-visit">Zapisz zmiany</button></div>'+
+          '<button type="button" class="ghost" data-dash="cancel-edit-visit">Anuluj edycję</button>'
+        : '<button type="button" class="done" data-dash="add-visit">Dodaj termin</button></div>')+
       '<p class="muted" id="visitNote" aria-live="polite"></p></div>';
   }
   if(id==="queue"){
@@ -1981,17 +2104,17 @@ function widgetHtml(id){
   if(id==="guide"){
     const items=attentionItems();
     const msg=attentionMsg?'<p class="attention-msg">'+escapeHtml(attentionMsg)+'</p>':"";
-    if(!lifeProfile&&!items.length)return '<h3>Wymaga uwagi</h3>'+msg+'<p class="muted">OC, przegląd, rachunki, recepta — ustaw daty w przewodniku, a przypomnimy Ci tutaj, gdy termin będzie w ciągu 14 dni albo minie. Najpierw wypełnij krótki profil życia, np. czy masz samochód.</p>'+
+    if(!lifeProfile&&!items.length)return '<h3>Wymaga uwagi</h3>'+msg+'<p class="muted">OC, przegląd, rachunki, recepta — ustaw daty i godziny w przewodniku, a przypomnimy Ci tutaj, gdy termin będzie w ciągu 14 dni albo minie. Najpierw wypełnij krótki profil życia, np. czy masz samochód.</p>'+
       '<button type="button" class="secondary" data-dash="go" data-section-go="profil">Uzupełnij profil</button>';
-    if(!items.length)return '<h3>Wymaga uwagi</h3>'+msg+'<p class="muted">Nic nie wymaga uwagi w najbliższych 14 dniach. OC, przegląd, rachunki — ustaw daty na kartach w przewodniku, a przypomnimy Ci tutaj. Przypomnienia działają po otwarciu aplikacji.</p>'+
+    if(!items.length)return '<h3>Wymaga uwagi</h3>'+msg+'<p class="muted">Nic nie wymaga uwagi w najbliższych 14 dniach. OC, przegląd, rachunki — ustaw daty i godziny na kartach w przewodniku, a przypomnimy Ci tutaj. Przypomnienia działają po otwarciu aplikacji.</p>'+
       '<button type="button" class="secondary" data-dash="go" data-section-go="przewodnik">Otwórz przewodnik</button>';
     const shown=items.slice(0,4);
     return '<h3>Wymaga uwagi</h3>'+msg+'<ul>'+
       shown.map(function(it){
         const n=it.days;
-        const label=n<0?"po terminie":whenLabel(it.date);
+        const label=n<0?"po terminie"+(it.time?" "+it.time:""):whenLabel(it.date,it.time);
         return '<li><span class="when'+(n<0?" overdue":(n<=1?" soon":""))+'">'+label+'</span>'+
-          '<span class="grow"><strong>'+escapeHtml(it.guide.title)+'</strong><br><span class="muted">'+it.date+'</span>'+
+          '<span class="grow"><strong>'+escapeHtml(it.guide.title)+'</strong><br><span class="muted">'+formatDateTime(it.date,it.time)+'</span>'+
           (n<0?'<br><span class="muted">Termin minął — załatwmy to teraz, bez rozliczania.</span>':"")+'</span>'+
           '<span class="attention-actions"><button type="button" class="mini-btn" data-dash="guide-quest" data-id="'+it.guide.id+'">Dodaj do questów</button>'+
           '<button type="button" class="mini-btn" data-dash="guide-done" data-id="'+it.guide.id+'">Załatwione ✓</button></span></li>';
@@ -2029,7 +2152,7 @@ function widgetHtml(id){
       (rewardState.pending.length?"Odbierz nagrodę":"Ustaw moje nagrody")+'</button>';
   }
   if(id==="routines"){
-    return '<h3>Rutyny</h3><p class="muted">Jedno polecenie i checklista. Pominięty dzień niczego nie psuje.</p>'+
+    return '<h3>Rutyny</h3><p class="muted">Jedno polecenie i opcjonalna checklista. Pominięty dzień niczego nie psuje.</p>'+
       '<div class="chips"><button type="button" data-dash="routine" data-routine-go="morning">Poranek</button>'+
       '<button type="button" data-dash="routine" data-routine-go="evening">Wieczór</button>'+
       '<button type="button" data-dash="routine" data-routine-go="home">Dom w 10 minut</button></div>';
@@ -2041,7 +2164,7 @@ function renderDashboard(){
   const grid=$("#dashboardGrid"); if(!grid)return;
   // zachowaj wpisywany tekst, żeby rerender nie kasował formularzy
   const keep={};
-  ["visitName","visitDate","dashTaskInput"].forEach(function(id){
+  ["visitName","visitDate","visitTime","dashTaskInput"].forEach(function(id){
     const el=document.getElementById(id); if(el&&el.value)keep[id]=el.value;
   });
   const active=layout.filter(function(item){return item.on;});
@@ -2111,14 +2234,18 @@ $("#dashboardGrid").addEventListener("click",function(e){
     if(a){addPrepQuest(a);renderDashboard();}
   }
   if(action==="del-visit")removeAppointment(+b.dataset.id);
+  if(action==="edit-visit"){editingAppointmentId=+b.dataset.id;renderDashboard();
+    const nameEl=$("#visitName"); if(nameEl)nameEl.focus();}
+  if(action==="cancel-edit-visit"){editingAppointmentId=null;renderDashboard();}
   if(action==="guide-quest"||action==="guide-done"){
     const g=PERSONAL_GUIDES.find(function(x){return x.id===b.dataset.id;});
     if(g){if(action==="guide-quest")addGuideQuest(g);else markGuideDone(g);}
   }
-  if(action==="add-visit"){
-    const name=$("#visitName").value, date=$("#visitDate").value;
-    if(!name.trim()||!date){$("#visitNote").textContent="Potrzebna jest nazwa i data.";return;}
-    addAppointment(name,date);
+  if(action==="add-visit"||action==="save-visit"){
+    const name=$("#visitName").value, date=$("#visitDate").value, time=$("#visitTime").value;
+    if(!name.trim()||!date){$("#visitNote").textContent="Potrzebna jest nazwa i data. Godzina jest opcjonalna.";return;}
+    if(action==="save-visit"&&editingAppointmentId)updateAppointment(editingAppointmentId,name,date,time);
+    else addAppointment(name,date,time);
   }
   if(action==="visit-mic")startRecognition("visitName");
   if(action==="quick-mic")startRecognition("dashTaskInput");
@@ -2196,7 +2323,7 @@ function renderOnboarding(){
   $("#onboardProgress").textContent="Krok "+(onboardStep+1)+" z 3";
   if(onboardStep===0){
     body.innerHTML='<h2 id="onboardTitle">Jedna rzecz naraz</h2>'+
-      '<p class="lead">„Jedna Rzecz” pomaga zacząć i domknąć sprawy bez długiej listy zadań. Na pulpicie widzisz to, co najważniejsze, a zadanie robisz jako quest: jedno polecenie i krótka checklista. Zrobione znika i nie wraca.</p>'+
+      '<p class="lead">„Jedna Rzecz” pomaga zacząć i domknąć sprawy bez długiej listy zadań. Na pulpicie widzisz to, co najważniejsze, a zadanie robisz jako quest: jedno polecenie, a checklista jest tylko podpowiedzią, którą możesz ukryć. Zrobione znika i nie wraca.</p>'+
       '<div class="onboard-points">'+
       '<div class="onboard-point">🎙 Zadanie dodajesz głosem albo tekstem — bez spisywania szczegółów.</div>'+
       '<div class="onboard-point">🧭 Przewodnik pilnuje terminów: OC, przegląd, rachunki, wizyty.</div>'+
@@ -2215,7 +2342,7 @@ function renderOnboarding(){
       '<button type="button" data-onboard="skip">Pomiń</button></div>';
   }else{
     body.innerHTML='<h2 id="onboardTitle">Dodaj pierwsze zadanie</h2>'+
-      '<p class="lead">Powiedz albo wpisz jedną sprawę, którą odkładasz. Od razu przejdziesz ją jako quest z checklistą.</p>'+
+      '<p class="lead">Powiedz albo wpisz jedną sprawę, którą odkładasz. Od razu przejdziesz ją jako quest z jednym poleceniem. Checklista będzie tylko podpowiedzią.</p>'+
       '<button type="button" class="secondary" data-onboard="mic">🎙 Powiedz zadanie</button>'+
       '<p class="status" id="onboardMicStatus" aria-live="polite"></p>'+
       '<label for="onboardTaskInput">Albo wpisz tutaj</label>'+
@@ -2282,7 +2409,7 @@ renderHints();
 if(shouldShowOnboarding())openOnboarding(false);
 </script>
 <script>
-/* ---------- v9.1: automatyczne aktualizacje PWA ----------
+/* ---------- v9.2: automatyczne aktualizacje PWA ----------
    Publikacja nowej wersji: zawsze wgraj razem nowy index.html i sw.js
    z podbitą wersją cache w sw.js (np. jedna-rzecz-v9.2). Dane użytkownika
    są w localStorage i aktualizacja ich nie rusza. */
