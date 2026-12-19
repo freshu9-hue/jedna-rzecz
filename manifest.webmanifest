@@ -1,0 +1,38 @@
+{
+  "name": "Jedna Rzecz",
+  "short_name": "Jedna Rzecz",
+  "lang": "pl",
+  "description": "Pulpit, questy i przewodnik życia dla dorosłych z ADHD. Bez subskrypcji i bez poczucia winy.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#122a1c",
+  "theme_color": "#315c4d",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
