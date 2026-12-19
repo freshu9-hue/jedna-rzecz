@@ -285,6 +285,30 @@
   .editor-actions .row{margin-top:0}
   @media(min-width:760px){.template-grid{grid-template-columns:1fr 1fr}#templatesCard{max-width:980px}}
   @media(max-width:560px){.simple-item{align-items:flex-start;flex-wrap:wrap}.simple-actions{width:100%;justify-content:flex-start}.list-add{flex-wrap:wrap}.list-add input{flex-basis:100%}}
+
+  /* v11: powrót, brain dump, skupienie, wieczór, dane */
+  .v11-overlay{position:fixed;inset:0;z-index:120;background:var(--bg);overflow-y:auto;padding:24px 16px 48px}
+  .v11-inner{max-width:560px;margin:0 auto}
+  .v11-card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:26px 22px;box-shadow:0 18px 44px rgba(32,36,43,.14);margin-top:18px}
+  body[data-theme="fantasy"] .v11-card{border:2px solid var(--line)}
+  body[data-theme="scifi"] .v11-card{border-radius:12px}
+  .v11-card h2{font-size:30px;line-height:1.2;margin:10px 0 12px}
+  .v11-card .row{margin-top:10px}
+  .v11-big{font-size:26px;font-weight:800;line-height:1.35;background:var(--soft);border-radius:18px;padding:18px;margin:14px 0;overflow-wrap:anywhere}
+  .v11-dump{min-height:180px}
+  .v11-clock{font-size:64px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;margin:18px 0 6px;color:var(--accent)}
+  .v11-done-list{list-style:none;padding:0;margin:14px 0;display:grid;gap:10px;font-size:18px;font-weight:600}
+  .v11-done-list li{background:var(--soft);border-radius:14px;padding:12px 14px;overflow-wrap:anywhere}
+  .dash-actions{max-width:980px;margin:12px auto 0;display:grid;grid-template-columns:1fr;gap:10px}
+  .dash-actions button{padding:16px;font-size:17px;font-weight:800;border-radius:18px;text-align:left}
+  .dash-actions .dump-action{background:var(--accent);color:var(--on-accent);border:0}
+  @media(min-width:760px){.dash-actions{grid-template-columns:1fr 1fr 1fr}}
+  .data-actions{display:grid;gap:10px;margin:14px 0}
+  .data-actions button{padding:15px;font-weight:800;text-align:left;border-radius:16px}
+  .later-item{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .later-item:last-of-type{border-bottom:0}
+  .later-item .grow{flex:1;overflow-wrap:anywhere;font-weight:600}
+  .store-warn{max-width:980px;margin:12px auto 0;background:var(--soft);border:2px dashed var(--accent);border-radius:16px;padding:14px 16px;line-height:1.5;font-weight:600}
 </style>
 </head>
 <body>
@@ -308,7 +332,15 @@
       <button type="button" id="updateLaterBtn">Później</button>
     </div>
   </div>
-  <div class="kicker hide-in-quest" id="kicker">Jedna Rzecz · prototyp v10 · pulpit</div>
+
+  <div class="v11-overlay hidden" id="v11Overlay" role="dialog" aria-modal="true" aria-labelledby="v11Title">
+    <div class="v11-inner">
+      <div class="kicker">Jedna Rzecz</div>
+      <section class="v11-card"><div id="v11Body"></div></section>
+    </div>
+  </div>
+  <div class="store-warn hidden hide-in-quest" id="storeWarn" role="status" aria-live="polite">Uwaga: przeglądarka nie pozwoliła zapisać danych (np. pełna pamięć albo tryb prywatny). To, co dodasz teraz, może zniknąć po zamknięciu. Warto pobrać kopię danych w Profilu.</div>
+  <div class="kicker hide-in-quest" id="kicker">Jedna Rzecz · prototyp v11 · pulpit</div>
   <h1 class="hide-in-quest full-only">Pomóż mi zacząć</h1>
   <p class="lead hide-in-quest full-only">Powiedz, co odkładasz. Każde zadanie to jedno jasne polecenie na jednym ekranie. Checklista jest tylko podpowiedzią — możesz ją ukryć i zrobić zadanie po swojemu. Mniejsze kroki zobaczysz tylko, gdy sam o nie poprosisz. Bez poczucia winy.</p>
 
@@ -323,6 +355,7 @@
       <button type="button" class="add-point" id="listAddBtn">Dodaj</button>
     </div>
     <p class="status" id="listMicStatus" aria-live="polite"></p>
+    <div class="undo-bar hidden" id="forgottenBar" role="status" aria-live="polite"></div>
     <div class="list-summary" id="listSummary" aria-live="polite"></div>
     <div class="undo-bar hidden" id="listUndoBar" role="status" aria-live="polite">
       <span class="grow" id="listUndoText"></span>
@@ -352,6 +385,16 @@
       </div>
       <div id="dashEditList"></div>
       <button class="primary" id="dashEditDoneBtn">Gotowe</button>
+    </div>
+    <div class="dash-actions">
+      <button type="button" class="dump-action" id="dumpBtnDash">🧠 Wyrzuć wszystko z głowy</button>
+      <button type="button" id="cantBtn">Nie mogę zacząć</button>
+      <button type="button" id="eveningBtn">🌙 Wieczorny przegląd</button>
+      <button type="button" class="hidden" id="focusResumeBtn"></button>
+    </div>
+    <div class="undo-bar hidden" id="v11UndoBar" role="status" aria-live="polite" style="max-width:980px;margin-left:auto;margin-right:auto">
+      <span class="grow" id="v11UndoText"></span>
+      <button type="button" id="v11UndoBtn">Cofnij</button>
     </div>
     <div id="hintBar"></div>
     <div class="dash-grid" id="dashboardGrid"></div>
@@ -447,6 +490,7 @@
     <p class="note">Wybierz prawdziwą, małą przyjemność na po zadaniu. Po ukończeniu odblokujesz ją na ekranie finałowym.</p>
     <button class="primary" id="startBtn">Zacznij quest teraz</button>
     <button class="secondary" id="addQueueBtn">Dodaj do kolejki questów</button>
+    <button class="secondary" id="dumpBtnQuests" type="button">🧠 Wyrzuć wszystko z głowy (wiele zadań naraz)</button>
     <p class="note" id="queueNote" aria-live="polite"></p>
   </section>
 
@@ -466,6 +510,21 @@
     </div>
     <p class="note hidden" id="lifeSummary"></p>
     <button class="ghost hidden" id="reopenLifeBtn">Zmień odpowiedzi o kontekście życia</button>
+  </section>
+
+
+  <section class="card hide-in-quest" id="dataCard" data-section="profil">
+    <h2>Twoje dane</h2>
+    <p class="note">Wszystko zapisuje się tylko na tym urządzeniu, w przeglądarce — bez konta i bez wysyłania czegokolwiek na serwer. To znaczy też: jeśli zmienisz telefon albo wyczyścisz dane przeglądarki, dane znikną. Kopia poniżej chroni przed tym.</p>
+    <div class="data-actions">
+      <button type="button" id="exportDataBtn">⬇ Pobierz kopię danych (JSON)</button>
+      <button type="button" id="importDataBtn">⬆ Wczytaj kopię z pliku</button>
+      <input type="file" id="importDataFile" accept="application/json,.json" class="hidden" aria-label="Plik kopii danych">
+      <button type="button" id="exportIcsBtn">📅 Eksportuj terminy do kalendarza telefonu (.ics)</button>
+      <button type="button" id="deleteAllBtn">Usuń wszystko z tego urządzenia</button>
+    </div>
+    <p class="note">Eksport terminów tworzy plik dla kalendarza telefonu z alarmem dzień przed terminem, a gdy termin ma godzinę — także godzinę przed. Sama aplikacja nie wysyła powiadomień o godzinie; kalendarz telefonu może.</p>
+    <p class="note" id="dataNote" aria-live="polite"></p>
   </section>
 
   <section class="card hide-in-quest" id="supportCard" data-section="profil">
@@ -548,6 +607,7 @@
     <div class="timer"><div class="bar" id="bar"></div></div>
     <div class="time" id="timeText">05:00</div>
     <button class="primary" id="timerBtn">Start</button>
+    <button class="secondary" id="focusBtn" type="button">🤝 Skup się ze mną</button>
     <div class="row">
       <button class="done big-done" id="doneBtn">Zrobione ✓</button>
       <button id="smallerBtn">Za trudne — rozbij to</button>
@@ -622,7 +682,7 @@
     <div class="saved" id="savedList"></div>
   </section>
 
-  <p class="note hide-in-quest"><strong>Zasada produktu:</strong> aplikacja jest darmowa — bez opłat, bez subskrypcji i bez mikrotransakcji, żeby mogła pomóc jak największej liczbie osób. Jeśli ktoś chce, może dobrowolnie wesprzeć jej rozwój (zakładka Profil). Tryb prosty „Moja lista” i tryb pełny przełączysz w Profilu. To klikalny prototyp v10 — działa offline w jednym pliku, a mikrofon wymaga HTTPS (albo localhost) i Twojej zgody.</p>
+  <p class="note hide-in-quest"><strong>Zasada produktu:</strong> aplikacja jest darmowa — bez opłat, bez subskrypcji i bez mikrotransakcji, żeby mogła pomóc jak największej liczbie osób. Jeśli ktoś chce, może dobrowolnie wesprzeć jej rozwój (zakładka Profil). Tryb prosty „Moja lista” i tryb pełny przełączysz w Profilu. To klikalny prototyp v11 — działa offline w jednym pliku, a mikrofon wymaga HTTPS (albo localhost) i Twojej zgody.</p>
 
   <nav class="bottom-nav hide-in-quest" id="bottomNav" aria-label="Główna nawigacja">
     <button type="button" data-nav="pulpit">🏠<br>Pulpit</button>
@@ -639,7 +699,14 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const store={
   get(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f;}catch(e){return f;}},
-  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+  set(k,v){
+    try{localStorage.setItem(k,JSON.stringify(v));return true;}
+    catch(e){
+      const warn=document.getElementById("storeWarn");
+      if(warn)warn.classList.remove("hidden");
+      return false;
+    }
+  }
 };
 
 /* ---------- Motywy interfejsu ---------- */
@@ -949,16 +1016,28 @@ function rewardClaimHtml(claim){
     if(claim.big&&a.tier!==b.tier)return a.tier==="big"?-1:1;
     return 0;
   });
+  /* v11: najpierw jedna proponowana nagroda (wybrana „gram o” albo ostatnia
+     odebrana) z jednym tapnięciem; pełna lista dopiero pod „Wybierz inną”. */
+  const lastClaimed=rewardState.history.length?rewardById(rewardState.history[0].rewardId):null;
+  const suggestedReward=rewardById(claim.preselectedId)||lastClaimed||sorted[0]||null;
   const heading=claim.reason==="level"?"Poziom wyżej — wybierz większą nagrodę"
     :(claim.reason==="trainer"?"Etap trenera zrobiony — wybierz większą nagrodę":"Odbierz nagrodę");
+  function rewardButton(r){
+    const suggested=suggestedReward&&r.id===suggestedReward.id;
+    return '<button type="button" class="'+(suggested?"suggested":"")+'" data-claim-reward="'+escapeHtml(r.id)+'">🎁 '+escapeHtml(r.label)+
+      ' <span class="reward-tier'+(r.tier==="big"?" big":"")+'">'+rewardTierLabel(r.tier)+'</span>'+
+      (claim.preselectedId===r.id?' <span class="muted">· grałeś o to</span>':"")+'</button>';
+  }
+  if(!claim.showAll&&suggestedReward){
+    return '<h3 style="margin-top:18px">'+heading+'</h3>'+
+      '<p class="note">Proponuję tę — jedno tapnięcie i nagroda jest Twoja. Inną wybierzesz poniżej.</p>'+
+      '<div class="reward-pick">'+rewardButton(suggestedReward)+'</div>'+
+      '<button type="button" class="secondary" data-claim-more="1">Wybierz inną</button>'+
+      '<button type="button" class="ghost" data-claim-later="1">Odbiorę później</button>';
+  }
   return '<h3 style="margin-top:18px">'+heading+'</h3>'+
     '<p class="note">XP to tylko zapis postępu. Nagroda ma być prawdziwa i przyjemna tu i teraz.</p>'+
-    '<div class="reward-pick">'+sorted.map(function(r){
-      const suggested=claim.preselectedId===r.id||(claim.big&&r.tier==="big");
-      return '<button type="button" class="'+(suggested?"suggested":"")+'" data-claim-reward="'+escapeHtml(r.id)+'">🎁 '+escapeHtml(r.label)+
-        ' <span class="reward-tier'+(r.tier==="big"?" big":"")+'">'+rewardTierLabel(r.tier)+'</span>'+
-        (claim.preselectedId===r.id?' <span class="muted">· grałeś o to</span>':"")+'</button>';
-    }).join("")+'</div>'+
+    '<div class="reward-pick">'+sorted.map(rewardButton).join("")+'</div>'+
     '<button type="button" class="ghost" data-claim-later="1">Odbiorę później</button>';
 }
 function renderRewardClaim(){
@@ -1088,7 +1167,9 @@ $("#rewardSelect").addEventListener("change",function(e){
 $("#rewardClaim").addEventListener("click",function(e){
   if(!activeRewardClaim||activeRewardClaim.claimedLabel||activeRewardClaim.deferred)return;
   const pick=e.target.closest("[data-claim-reward]");
+  const more=e.target.closest("[data-claim-more]");
   const later=e.target.closest("[data-claim-later]");
+  if(more){activeRewardClaim.showAll=true;renderRewardClaim();return;}
   if(pick){
     const reward=rewardById(pick.dataset.claimReward); if(!reward)return;
     claimReward(reward,activeRewardClaim.reason);
@@ -1203,7 +1284,7 @@ function enqueueTrainerQuest(){
   const existing=queue.find(t=>t.trainer&&t.goalKey===trainer.goalKey&&t.stageIndex===trainer.stageIndex);
   if(existing)return existing;
   const q=makeTrainerQuest();
-  if(q){queue.push(q);saveQueue();}
+  if(q){tryEnqueue(q);}
   return q;
 }
 function trainerSay(kind){
@@ -1270,10 +1351,29 @@ function migrateQuest(t){
   return t;
 }
 let queue=store.get("jr2_tasks",[]).filter(t=>t&&!t.done).map(migrateQuest);
+const QUEUE_LIMIT=100;
 function saveQueue(){
   queue=queue.filter(t=>t&&!t.done);
-  store.set("jr2_tasks",queue.slice(0,20));
+  store.set("jr2_tasks",queue.slice(0,QUEUE_LIMIT));
   renderQueue();
+}
+function queueLimitMessage(){
+  return "Kolejka ma już "+QUEUE_LIMIT+" questów — to limit, żeby nic nie zginęło po cichu. Nowe zadanie nie zostało dodane; odłóż coś na „Później” albo usuń, a potem spróbuj jeszcze raz.";
+}
+function showQueueLimit(){
+  const msg=queueLimitMessage();
+  const note=$("#queueNote"); if(note)note.textContent=msg;
+  if(typeof attentionMsg!=="undefined")attentionMsg=msg;
+  if(typeof showDashUndo==="function")showDashUndo(msg,null);
+  return msg;
+}
+/* Jedyne wejście do kolejki: przy limicie komunikat zamiast cichej utraty. */
+function tryEnqueue(quest,front){
+  if(!quest)return false;
+  if(queue.length>=QUEUE_LIMIT){showQueueLimit();return false;}
+  if(front)queue.unshift(quest); else queue.push(quest);
+  saveQueue();
+  return true;
 }
 function saveCurrent(){ saveQueue(); }
 function makeQuest(task){
@@ -1354,7 +1454,7 @@ function removeCurrentQuest(){
   const removedId=current.id;
   queue=queue.filter(function(t){return t.id!==removedId;});
   current=null;
-  store.set("jr2_tasks",queue.slice(0,20));
+  store.set("jr2_tasks",queue.slice(0,100));
   setTimer(); renderQueue();
   exitQuestMode();
   $("#queueNote").textContent="Zadanie usunięte z kolejki. Bez kary i bez rozliczania.";
@@ -1408,9 +1508,10 @@ function completeQuest(skipped,ownWay){
     }
     store.set("jr5_trainer",trainer);
   }
+  if(typeof recordDone==="function")recordDone(finished.task,"quest");
   queue=queue.filter(t=>t.id!==finishedId);
   current=null;
-  store.set("jr2_tasks",queue.slice(0,20));
+  store.set("jr2_tasks",queue.slice(0,100));
   setTimer();
   $("#stepCard").classList.add("hidden");
   $("#doneCard").classList.remove("hidden");
@@ -1450,14 +1551,15 @@ function advanceStep(skipped){
 }
 $("#startBtn").onclick=function(){
   const quest=makeQuest($("#taskInput").value);
-  queue.unshift(quest); $("#taskInput").value="";
-  saveQueue(); startQuest(quest);
+  if(!tryEnqueue(quest,true))return; /* tekst zostaje w polu */
+  $("#taskInput").value="";
+  startQuest(quest);
 };
 $("#addQueueBtn").onclick=function(){
   const text=$("#taskInput").value.trim();
   if(!text){$("#queueNote").textContent="Najpierw powiedz albo wpisz zadanie, potem dodaj je do kolejki.";$("#taskInput").focus();return;}
-  queue.push(makeQuest(text)); $("#taskInput").value="";
-  saveQueue();
+  if(!tryEnqueue(makeQuest(text)))return; /* tekst zostaje w polu */
+  $("#taskInput").value="";
   $("#queueNote").textContent="Dodane do kolejki. Questów w kolejce: "+queue.length+". Dodaj kolejne albo naciśnij „Start trybu questów” poniżej.";
 };
 $("#startQueueBtn").onclick=function(){ if(queue.length)startQuest(queue[0]); };
@@ -1784,6 +1886,7 @@ function markGuideDone(g){
   const entry=guideEntryOf(g);
   const date=entry.date||todayStr(), time=entry.time;
   gainXP(25);
+  if(typeof recordDone==="function")recordDone(g.title,"przewodnik");
   let next="";
   if(g.repeatMonths){
     const base=daysUntil(date)<0?todayStr():date;
@@ -1805,7 +1908,7 @@ function addGuideQuest(g){
     command:g.command+(date?" Termin: "+formatDateTime(date,time)+" ("+whenLabel(date,time)+").":""),
     checklist:checklist, small:g.small.slice()
   });
-  queue.push(quest); saveQueue();
+  if(!tryEnqueue(quest))return null;
   attentionMsg="Dodano „"+g.title+"” do kolejki questów.";
   renderDashboardSafe();
   return quest;
@@ -1830,6 +1933,7 @@ function guideCardHtml(g,attr){
       const overdue=daysUntil(date)<0;
       html+='<p class="date-status'+(overdue?" overdue":"")+'">'+escapeHtml(guideStatusLabel(date,time))+' ('+escapeHtml(formatDateTime(date,time))+')</p>'+
         '<div class="row"><button type="button" data-guide-done="'+g.id+'">Załatwione ✓</button>'+
+        (overdue?'<button type="button" data-guide-snooze="'+g.id+'">Przełóż o tydzień</button>':"")+
         '<button type="button" data-guide-clear="'+g.id+'">Usuń termin</button></div>';
     }else{
       html+='<p class="muted">Ustaw datę, a karta sama pojawi się w terminach i w „Wymaga uwagi”, gdy termin się zbliży.</p>';
@@ -1849,7 +1953,7 @@ function renderGuide(){
 }
 function addGuideToQueue(guide,noteId){
   const quest=questFromPlan(guide.title,guide);
-  queue.push(quest); saveQueue();
+  if(!tryEnqueue(quest))return null;
   if(noteId)$("#"+noteId).textContent="Dodano „"+guide.title+"” do kolejki. Questów w kolejce: "+queue.length+".";
   return quest;
 }
@@ -1860,6 +1964,8 @@ $("#guideList").addEventListener("click",function(e){
     if(g)markGuideDone(g);
     return;
   }
+  const snoozeBtn=e.target.closest("button[data-guide-snooze]");
+  if(snoozeBtn){if(typeof snoozeGuide==="function")snoozeGuide(snoozeBtn.dataset.guideSnooze);return;}
   const clearBtn=e.target.closest("button[data-guide-clear]");
   if(clearBtn){attentionMsg="";setGuideDate(clearBtn.dataset.guideClear,"","");return;}
   const b=e.target.closest("button[data-add-personal]"); if(!b)return;
@@ -1974,6 +2080,17 @@ function micStatus(msg,warn){
   const d=$("#dashMicStatus"); if(d){d.textContent=msg;d.classList.toggle("warn",!!warn);}
   const o=$("#onboardMicStatus"); if(o){o.textContent=msg;o.classList.toggle("warn",!!warn);}
   const l=$("#listMicStatus"); if(l){l.textContent=msg;l.classList.toggle("warn",!!warn);}
+  const dump=$("#dumpMicStatus"); if(dump){dump.textContent=msg;dump.classList.toggle("warn",!!warn);}
+  const evening=$("#eveningMicStatus"); if(evening){evening.textContent=msg;evening.classList.toggle("warn",!!warn);}
+}
+function isDumpTarget(targetId){
+  return targetId==="dumpInput"||targetId==="eveningDumpInput";
+}
+/* v11: dyktowana myśl trafia prosto do pola dumpu jako osobna linia —
+   bez obowiązkowego dodatkowego kroku „Dodaj”. */
+function voiceJoin(base,txt,targetId){
+  const sep=isDumpTarget(targetId)?"\n":" ";
+  return [base,txt].filter(Boolean).join(sep).trim();
 }
 if(!SR){
   micStatus("Ta przeglądarka nie wspiera rozpoznawania mowy. Spokojnie — wpisz zadanie poniżej, działa tak samo.",true);
@@ -1989,7 +2106,7 @@ function startRecognition(targetId){
   recognition=new SR();
   recognition.lang="pl-PL";
   recognition.interimResults=true;
-  recognition.continuous=false;
+  recognition.continuous=isDumpTarget(voiceTargetId);
   recognition.maxAlternatives=1;
   baseText=$("#"+voiceTargetId).value.trim();
   micStatus("Uruchamiam mikrofon… jeśli przeglądarka zapyta o zgodę, zezwól.");
@@ -2008,9 +2125,13 @@ function startRecognition(targetId){
       const txt=ev.results[i][0].transcript;
       if(ev.results[i].isFinal)final+=txt; else interim+=txt;
     }
-    const joined=[baseText,final||interim].filter(Boolean).join(" ").trim();
-    $("#"+voiceTargetId).value=joined;
-    if(final)baseText=[baseText,final].filter(Boolean).join(" ").trim();
+    const joined=voiceJoin(baseText,final||interim,voiceTargetId);
+    const targetEl=$("#"+voiceTargetId);
+    if(targetEl){
+      targetEl.value=joined;
+      targetEl.dispatchEvent(new Event("input",{bubbles:true}));
+    }
+    if(final)baseText=voiceJoin(baseText,final,voiceTargetId);
   };
   recognition.onerror=function(ev){
     const msgs={
@@ -2028,7 +2149,11 @@ function startRecognition(targetId){
     listening=false; $("#micBtn").classList.remove("listening");
     $("#micLabel").textContent="Naciśnij i powiedz zadanie";
     if($("#"+voiceTargetId).value.trim()){
-      micStatus(voiceTargetId==="goalInput"?"Mam cel. Naciśnij „Ustaw cel z trenerem”.":(voiceTargetId==="onboardTaskInput"?"Mam pierwsze zadanie. Możesz je poprawić i zacząć.":(voiceTargetId==="listInput"?"Mam punkt. Naciśnij Enter albo „Dodaj”.":"Mam to. Popraw tekst, jeśli trzeba, i zacznij albo dodaj do kolejki.")));
+      micStatus(voiceTargetId==="goalInput"?"Mam cel. Naciśnij „Ustaw cel z trenerem”."
+        :(voiceTargetId==="onboardTaskInput"?"Mam pierwsze zadanie. Możesz je poprawić i zacząć."
+        :(isDumpTarget(voiceTargetId)?"Mam to w polu — każda myśl w osobnej linii. Możesz mówić dalej albo sortować."
+        :(voiceTargetId==="listInput"?"Mam punkt. Naciśnij Enter albo „Dodaj”."
+        :"Mam to. Popraw tekst, jeśli trzeba, i zacznij albo dodaj do kolejki."))));
     }
   };
   try{recognition.start();}
@@ -2118,7 +2243,7 @@ function addPrepQuest(a){
     checklist:["Termin: "+formatDateTime(a.date,a.time)+" ("+whenLabel(a.date,a.time)+")","Adres / miejsce znane","Dokumenty i potrzebne rzeczy przygotowane","Dojazd zaplanowany z zapasem czasu"],
     small:["Sprawdź termin, adres i co trzeba zabrać","Przygotuj dokumenty i rzeczy w jednym miejscu","Zaplanuj dojazd i godzinę wyjścia"]
   });
-  queue.push(quest); saveQueue();
+  if(!tryEnqueue(quest))return null;
   return quest;
 }
 
@@ -2133,10 +2258,11 @@ const WIDGETS=[
  {id:"progress",label:"Postęp i poziom"},
  {id:"trainer",label:"Trener"},
  {id:"rewards",label:"Moje nagrody"},
- {id:"routines",label:"Rutyny"}
+ {id:"routines",label:"Rutyny"},
+ {id:"later",label:"Później"}
 ];
 const DEFAULT_LAYOUT=[
- {id:"now",on:true},{id:"list",on:true},{id:"rewards",on:true},{id:"visits",on:true},{id:"guide",on:true},{id:"queue",on:true},{id:"quick",on:true},
+ {id:"now",on:true},{id:"list",on:true},{id:"rewards",on:true},{id:"visits",on:true},{id:"guide",on:true},{id:"queue",on:true},{id:"later",on:true},{id:"quick",on:true},
  {id:"progress",on:false},{id:"trainer",on:false},{id:"routines",on:false}
 ];
 const PRESETS={
@@ -2172,16 +2298,47 @@ if(!store.get("jr10_listWidgetMigrated",false)){
   store.set("jr10_listWidgetMigrated",true);
   store.set("jr9_layout",layout);
 }
+/* v11: istniejący użytkownicy dostają kafelek „Później” raz, potem decydują sami. */
+if(!store.get("jr11_laterWidgetMigrated",false)){
+  const li=layout.findIndex(function(item){return item.id==="later";});
+  if(li>=0){const item=layout.splice(li,1)[0];item.on=true;
+    const qi=layout.findIndex(function(x){return x.id==="queue";});
+    layout.splice(qi>=0?qi+1:layout.length,0,item);}
+  store.set("jr11_laterWidgetMigrated",true);
+  store.set("jr9_layout",layout);
+}
 function saveLayout(){store.set("jr9_layout",layout);}
 function widgetLabel(id){const w=WIDGETS.find(function(x){return x.id===id;});return w?w.label:id;}
 
 function widgetHtml(id){
   const w=words();
   if(id==="now"){
+    /* v11: termin na dziś (albo po czasie) przed questem; rano jedna rzecz
+       z wieczornego planu if-then przed kolejką. */
+    const term=(typeof urgentTerm==="function")?urgentTerm():null;
+    if(term){
+      const actions=term.kind==="guide"
+        ? '<div class="row"><button type="button" class="done" data-dash="guide-done" data-id="'+term.id+'">Załatwione ✓</button>'+
+          '<button type="button" data-dash="guide-snooze" data-id="'+term.id+'">Przełóż o tydzień</button></div>'
+        : '<div class="row"><button type="button" class="done" data-dash="appt-done" data-id="'+term.id+'">Załatwione ✓</button>'+
+          '<button type="button" data-dash="appt-snooze" data-id="'+term.id+'">Przełóż o tydzień</button></div>';
+      return '<h3>Teraz najważniejsze</h3><div class="big">'+escapeHtml(term.name)+'</div>'+
+        '<p class="muted">Termin: '+formatDateTime(term.date,term.time)+' ('+whenLabel(term.date,term.time)+').'+
+        (daysUntil(term.date)<0?" Termin minął — załatwmy to teraz, bez rozliczania.":"")+'</p>'+actions;
+    }
+    const plan=(typeof planForToday==="function")?planForToday():null;
+    if(plan){
+      return '<h3>Teraz najważniejsze</h3><div class="big">'+escapeHtml(plan.thing)+'</div>'+
+        '<p class="muted">Twoja jedna rzecz na dziś: po '+escapeHtml(plan.anchor)+' zrobisz to. Tak ustaliłeś wczoraj wieczorem.</p>'+
+        '<button type="button" class="primary" data-dash="plan-start">▶ Zacznij tę rzecz</button>'+
+        '<div class="row"><button type="button" data-dash="plan-done">To już zrobione ✓</button>'+
+        '<button type="button" data-dash="plan-skip">Odłóż na „Później”</button></div>';
+    }
     const next=queue[0], visit=upcomingAppointments()[0], attn=attentionItems()[0];
     if(next)return '<h3>Teraz najważniejsze</h3><div class="big">'+escapeHtml(next.task)+'</div>'+
       '<p class="muted">'+escapeHtml(next.command)+'</p>'+
-      '<button type="button" class="primary" data-dash="start-next">▶ Zacznij ten '+w.quest.toLowerCase()+'</button>';
+      '<button type="button" class="primary" data-dash="start-next">▶ Zacznij ten '+w.quest.toLowerCase()+'</button>'+
+      '<button type="button" class="secondary" data-dash="focus-next">🤝 Skup się ze mną</button>';
     if(attn)return '<h3>Teraz najważniejsze</h3><div class="big">'+escapeHtml(attn.guide.title)+'</div>'+
       '<p class="muted">'+escapeHtml(guideStatusLabel(attn.date,attn.time))+' ('+formatDateTime(attn.date,attn.time)+'). Kolejka jest pusta — możesz dodać to do questów.</p>'+
       '<button type="button" class="primary" data-dash="guide-quest" data-id="'+attn.guide.id+'">Edytuj i dodaj…</button>';
@@ -2190,7 +2347,8 @@ function widgetHtml(id){
       '<button type="button" class="primary" data-dash="prep" data-id="'+visit.id+'">Dodaj przygotowanie do kolejki</button>';
     return '<h3>Teraz najważniejsze</h3><div class="big">Czysto. Nic nie wisi nad głową.</div>'+
       '<p class="muted">Kolejka pusta i brak bliskich terminów. Jedna główna akcja na teraz: dodaj pierwsze zadanie głosem albo tekstem.</p>'+
-      '<button type="button" class="primary" data-dash="go" data-section-go="questy">🎙 Dodaj zadanie</button>';
+      '<button type="button" class="primary" data-dash="go" data-section-go="questy">🎙 Dodaj zadanie</button>'+
+      '<button type="button" class="secondary" data-dash="dump-open">🧠 Wyrzuć wszystko z głowy</button>';
   }
   if(id==="list"){
     const items=(typeof listState!=="undefined"&&listState)?listState.items:[];
@@ -2206,7 +2364,9 @@ function widgetHtml(id){
       '<button type="button" class="secondary" data-dash="go" data-section-go="szablony">Moje szablony</button>';
   }
   if(id==="visits"){
-    const guideItems=datedGuideItems().map(function(it){
+    /* v11 deduplikacja: zaległe terminy (przewodnik i własne) pokazujemy
+       tylko w „Wymaga uwagi”, nie dublujemy ich tutaj. */
+    const guideItems=datedGuideItems().filter(function(it){return it.days>0;}).map(function(it){
       return {kind:"guide",id:it.guide.id,name:it.guide.title,date:it.date,time:it.time,guide:it.guide};
     });
     const apptItems=upcomingAppointments().map(function(a){
@@ -2228,6 +2388,8 @@ function widgetHtml(id){
     }).join("")+"</ul>":'<p class="muted">Brak nadchodzących wizyt i terminów. Dodaj pierwszy poniżej albo ustaw datę i godzinę na karcie przewodnika — aplikacja pokaże, ile dni zostało.</p>';
     const editing=appointments.find(function(a){return a.id===editingAppointmentId;})||null;
     return '<h3>Najbliższe wizyty i terminy</h3>'+items+
+      '<button type="button" class="secondary" data-dash="export-ics">📅 Eksportuj terminy do kalendarza telefonu (.ics)</button>'+
+      '<p class="muted">Aplikacja nie wyśle powiadomienia o godzinie — kalendarz telefonu może, z alarmem dzień i godzinę przed.</p>'+
       '<div class="visit-form"><label for="visitName">'+(editing?"Edytuj termin":"Dodaj termin")+'</label>'+
       '<input type="text" id="visitName" placeholder="np. dentysta, przegląd auta, OC…" aria-label="Nazwa wizyty lub terminu" value="'+escapeHtml(editing?editing.name:"")+'">'+
       '<div class="visit-datetime"><input type="date" id="visitDate" aria-label="Data wizyty lub terminu" value="'+escapeHtml(editing?editing.date:"")+'">'+
@@ -2256,7 +2418,16 @@ function widgetHtml(id){
       '<button type="button" class="primary" data-dash="quick-start">Zacznij teraz</button>';
   }
   if(id==="guide"){
-    const items=attentionItems();
+    /* v11: minione własne wizyty nie znikają — są tutaj, z akcjami
+       Załatwione / Przełóż o tydzień / Usuń (z Cofnij). Zaległe terminy
+       przewodnika też tylko tutaj (bez dubla w kafelku wizyt). */
+    const guideAttn=attentionItems().map(function(it){
+      return {kind:"guide",id:it.guide.id,name:it.guide.title,date:it.date,time:it.time,days:it.days};
+    });
+    const pastAppts=(typeof pastAppointments==="function"?pastAppointments():[]).map(function(a){
+      return {kind:"appt",id:a.id,name:a.name,date:a.date,time:a.time,days:daysUntil(a.date)};
+    });
+    const items=guideAttn.concat(pastAppts).sort(compareDateTime);
     const msg=attentionMsg?'<p class="attention-msg">'+escapeHtml(attentionMsg)+'</p>':"";
     if(!lifeProfile&&!items.length)return '<h3>Wymaga uwagi</h3>'+msg+'<p class="muted">OC, przegląd, rachunki, recepta — ustaw daty i godziny w przewodniku, a przypomnimy Ci tutaj, gdy termin będzie w ciągu 14 dni albo minie. Najpierw wypełnij krótki profil życia, np. czy masz samochód.</p>'+
       '<button type="button" class="secondary" data-dash="go" data-section-go="profil">Uzupełnij profil</button>';
@@ -2267,13 +2438,19 @@ function widgetHtml(id){
       shown.map(function(it){
         const n=it.days;
         const label=n<0?"po terminie"+(it.time?" "+it.time:""):whenLabel(it.date,it.time);
+        const buttons=it.kind==="guide"
+          ? '<button type="button" class="mini-btn" data-dash="guide-quest" data-id="'+it.id+'">Edytuj i dodaj…</button>'+
+            '<button type="button" class="mini-btn" data-dash="guide-done" data-id="'+it.id+'">Załatwione ✓</button>'+
+            (n<0?'<button type="button" class="mini-btn" data-dash="guide-snooze" data-id="'+it.id+'">Przełóż o tydzień</button>':"")
+          : '<button type="button" class="mini-btn" data-dash="appt-done" data-id="'+it.id+'">Załatwione ✓</button>'+
+            '<button type="button" class="mini-btn" data-dash="appt-snooze" data-id="'+it.id+'">Przełóż o tydzień</button>'+
+            '<button type="button" class="mini-btn" data-dash="del-visit" data-id="'+it.id+'">Usuń</button>';
         return '<li><span class="when'+(n<0?" overdue":(n<=1?" soon":""))+'">'+label+'</span>'+
-          '<span class="grow"><strong>'+escapeHtml(it.guide.title)+'</strong><br><span class="muted">'+formatDateTime(it.date,it.time)+'</span>'+
+          '<span class="grow"><strong>'+escapeHtml(it.name)+'</strong><br><span class="muted">'+formatDateTime(it.date,it.time)+(it.kind==="guide"?" · z przewodnika":"")+'</span>'+
           (n<0?'<br><span class="muted">Termin minął — załatwmy to teraz, bez rozliczania.</span>':"")+'</span>'+
-          '<span class="attention-actions"><button type="button" class="mini-btn" data-dash="guide-quest" data-id="'+it.guide.id+'">Edytuj i dodaj…</button>'+
-          '<button type="button" class="mini-btn" data-dash="guide-done" data-id="'+it.guide.id+'">Załatwione ✓</button></span></li>';
+          '<span class="attention-actions">'+buttons+'</span></li>';
       }).join("")+'</ul>'+
-      (items.length>shown.length?'<p class="muted">I jeszcze '+(items.length-shown.length)+' w przewodniku.</p>':"")+
+      (items.length>shown.length?'<p class="muted">I jeszcze '+(items.length-shown.length)+' — pokażą się tutaj, gdy załatwisz te powyżej.</p>':"")+
       '<button type="button" class="secondary" data-dash="go" data-section-go="przewodnik">Otwórz przewodnik</button>';
   }
   if(id==="progress"){
@@ -2310,6 +2487,19 @@ function widgetHtml(id){
       '<div class="chips"><button type="button" data-dash="routine" data-routine-go="morning">Poranek</button>'+
       '<button type="button" data-dash="routine" data-routine-go="evening">Wieczór</button>'+
       '<button type="button" data-dash="routine" data-routine-go="home">Dom w 10 minut</button></div>';
+  }
+  if(id==="later"){
+    const items=(typeof laterItems!=="undefined")?laterItems:[];
+    return '<h3>Później</h3>'+
+      (items.length
+        ? items.map(function(it){
+            return '<div class="later-item"><span class="grow">'+escapeHtml(it.text)+'</span>'+
+              '<button type="button" class="mini-btn" data-dash="later-today" data-id="'+escapeHtml(it.id)+'">Dziś</button>'+
+              '<button type="button" class="mini-btn" data-dash="later-edit" data-id="'+escapeHtml(it.id)+'">Edytuj</button>'+
+              '<button type="button" class="mini-btn" data-dash="later-del" data-id="'+escapeHtml(it.id)+'" aria-label="Usuń z listy Później">✕</button></div>';
+          }).join("")
+        : '<p class="muted">Tu lądują rzeczy, które nie są na dziś — z brain dumpa i przeglądu kolejki. Poczekają spokojnie, bez terminów.</p>')+
+      '<button type="button" class="secondary" data-dash="dump-open">🧠 Wyrzuć wszystko z głowy</button>';
   }
   return "";
 }
@@ -2387,7 +2577,29 @@ $("#dashboardGrid").addEventListener("click",function(e){
     const a=appointments.find(function(x){return x.id===+b.dataset.id;});
     if(a){addPrepQuest(a);renderDashboard();}
   }
-  if(action==="del-visit")removeAppointment(+b.dataset.id);
+  if(action==="del-visit"){
+    if(typeof deleteAppointmentUndo==="function")deleteAppointmentUndo(+b.dataset.id);
+    else removeAppointment(+b.dataset.id);
+  }
+  if(action==="appt-done"&&typeof completeAppointment==="function")completeAppointment(+b.dataset.id);
+  if(action==="appt-snooze"&&typeof snoozeAppointment==="function")snoozeAppointment(+b.dataset.id);
+  if(action==="guide-snooze"&&typeof snoozeGuide==="function")snoozeGuide(b.dataset.id);
+  if(action==="dump-open"&&typeof openBrainDump==="function")openBrainDump();
+  if(action==="focus-next"&&typeof openFocusSetup==="function")openFocusSetup(queue[0]||null);
+  if(action==="plan-start"&&typeof startPlanQuest==="function")startPlanQuest();
+  if(action==="plan-done"&&typeof completePlan==="function"){completePlan();renderDashboard();}
+  if(action==="plan-skip"&&typeof skipPlanToLater==="function"){skipPlanToLater();renderDashboard();}
+  if(action==="later-today"&&typeof laterToToday==="function")laterToToday(b.dataset.id);
+  if(action==="later-edit"&&typeof openLaterEdit==="function")openLaterEdit(b.dataset.id);
+  if(action==="later-del"&&typeof deleteLater==="function")deleteLater(b.dataset.id);
+  if(action==="export-ics"){
+    const btn=$("#exportIcsBtn");
+    if(typeof allTermEvents==="function"&&typeof buildIcs==="function"){
+      const events=allTermEvents();
+      if(events.length)downloadFile("jedna-rzecz-terminy.ics",buildIcs(events),"text/calendar;charset=utf-8");
+      else showSection("profil");
+    }else if(btn)btn.click();
+  }
   if(action==="edit-visit"){editingAppointmentId=+b.dataset.id;renderDashboard();
     const nameEl=$("#visitName"); if(nameEl)nameEl.focus();}
   if(action==="cancel-edit-visit"){editingAppointmentId=null;renderDashboard();}
@@ -2406,9 +2618,14 @@ $("#dashboardGrid").addEventListener("click",function(e){
   if(action==="quick-add"||action==="quick-start"){
     const input=$("#dashTaskInput"), text=input.value.trim();
     if(!text){input.focus();return;}
-    const quest=makeQuest(text); input.value="";
-    if(action==="quick-start"){queue.unshift(quest);saveQueue();startQuest(quest);}
-    else{queue.push(quest);saveQueue();renderDashboard();}
+    const quest=makeQuest(text);
+    if(action==="quick-start"){
+      if(!tryEnqueue(quest,true))return; /* tekst zostaje w polu */
+      input.value=""; startQuest(quest);
+    }else{
+      if(!tryEnqueue(quest))return;
+      input.value=""; renderDashboard();
+    }
   }
 });
 
@@ -2477,7 +2694,7 @@ function applyMode(mode,announce){
     ? "Tryb prosty włączony: głównym ekranem jest Moja lista. Questy, przewodnik i trener czekają w trybie pełnym — dane zostały na miejscu."
     : "Tryb pełny włączony: pulpit, questy, przewodnik i trener. Moja lista nadal działa w dolnej nawigacji i na pulpicie.";
   const kicker=$("#kicker");
-  if(kicker)kicker.textContent="Jedna Rzecz · prototyp v10 · "+(mode==="simple"?"moja lista":"pulpit");
+  if(kicker)kicker.textContent="Jedna Rzecz · prototyp v11 · "+(mode==="simple"?"moja lista":"pulpit");
   applyModeVisibility();
 }
 function applyModeVisibility(){
@@ -2511,6 +2728,7 @@ listState.items=listState.items.filter(function(it){return it&&it.text;}).map(fu
 });
 listState.done=listState.done.filter(function(it){return it&&it.text;});
 let editingListId=null, lastDone=null, undoTimer=null;
+let lastDeletedList=null, undoBarMode="";
 function saveList(){store.set("jr10_list",listState);}
 function listItemById(id){return listState.items.find(function(it){return String(it.id)===String(id);})||null;}
 function formatDuration(ms){
@@ -2556,11 +2774,32 @@ function editListItem(id,text){
   return item;
 }
 function deleteListItem(id){
-  const before=listState.items.length;
-  listState.items=listState.items.filter(function(it){return String(it.id)!==String(id);});
+  const i=listState.items.findIndex(function(it){return String(it.id)===String(id);});
+  if(i<0)return false;
+  lastDeletedList={item:listState.items[i],index:i};
+  listState.items.splice(i,1);
   if(editingListId===id)editingListId=null;
   saveList(); renderList(); renderDashboardSafe();
-  return listState.items.length<before;
+  showDeleteUndoBar(lastDeletedList.item);
+  return true;
+}
+function undoDeleteList(){
+  if(!lastDeletedList)return null;
+  const item=lastDeletedList.item;
+  listState.items.splice(Math.min(lastDeletedList.index,listState.items.length),0,item);
+  lastDeletedList=null;
+  hideUndoBar();
+  saveList(); renderList(); renderDashboardSafe();
+  return item;
+}
+function showDeleteUndoBar(item){
+  const bar=$("#listUndoBar"), text=$("#listUndoText");
+  if(!bar||!text)return;
+  undoBarMode="delete";
+  text.textContent="Usunięte: „"+item.text+"”. Możesz cofnąć.";
+  bar.classList.remove("hidden");
+  clearTimeout(undoTimer);
+  undoTimer=setTimeout(hideUndoBar,8000);
 }
 function moveListItem(id,dir){
   const i=listState.items.findIndex(function(it){return String(it.id)===String(id);});
@@ -2604,6 +2843,7 @@ function completeListItem(id,now){
     doneAt:now,date:todayStr()};
   listState.items.splice(i,1);
   listState.done.unshift(done);
+  if(typeof recordDone==="function")recordDone(done.text,"lista");
   lastDone={doneId:done.id,index:i,item:item};
   saveList(); renderList(); renderDashboardSafe();
   showUndoBar(done);
@@ -2628,6 +2868,7 @@ function undoDone(doneId){
 function showUndoBar(done){
   const bar=$("#listUndoBar"), text=$("#listUndoText");
   if(!bar||!text)return;
+  undoBarMode="done";
   text.textContent="Odznaczone: „"+done.text+"” · zajęło "+formatDuration(done.elapsedMs)+".";
   bar.classList.remove("hidden");
   clearTimeout(undoTimer);
@@ -2635,6 +2876,8 @@ function showUndoBar(done){
 }
 function hideUndoBar(){
   clearTimeout(undoTimer);
+  if(undoBarMode==="delete")lastDeletedList=null;
+  undoBarMode="";
   const bar=$("#listUndoBar"); if(bar)bar.classList.add("hidden");
 }
 function renderList(){
@@ -2696,7 +2939,21 @@ $("#listMicBtn").onclick=function(){startRecognition("listInput");};
 $("#listInput").addEventListener("keydown",function(e){
   if(e.key==="Enter"){e.preventDefault();submitListInput();}
 });
-$("#listUndoBtn").onclick=function(){undoDone();};
+/* v11: wklejenie wielu linii = wiele punktów listy. */
+$("#listInput").addEventListener("paste",function(e){
+  const text=(e.clipboardData||window.clipboardData||{}).getData
+    ? (e.clipboardData||window.clipboardData).getData("text") : "";
+  const lines=typeof splitDump==="function"?splitDump(text):[];
+  if(lines.length>1){
+    e.preventDefault();
+    addListItems(lines);
+    $("#listInput").value="";
+  }
+});
+$("#listUndoBtn").onclick=function(){
+  if(undoBarMode==="delete")undoDeleteList();
+  else undoDone();
+};
 $("#simpleTemplatesBtn").onclick=function(){showSection("szablony");};
 $("#simpleItems").addEventListener("click",function(e){
   const b=e.target.closest("[data-list]"); if(!b)return;
@@ -2856,7 +3113,11 @@ function addDraftToQueue(){
     command:d.command,checklist:d.checklist.slice(),
     small:d.checklist.length?d.checklist.slice():(d.small||[]).slice()
   });
-  queue.push(quest); saveQueue(); renderDashboardSafe();
+  if(!tryEnqueue(quest)){
+    $("#editorNote").textContent=queueLimitMessage();
+    return null;
+  }
+  renderDashboardSafe();
   closeTemplateEditor();
   showSection("questy");
   $("#queueNote").textContent="Dodano „"+d.title+"” do kolejki questów po Twojej edycji.";
@@ -3026,7 +3287,7 @@ $("#onboarding").addEventListener("click",function(e){
       return;
     }
     const quest=makeQuest(text);
-    queue.unshift(quest); saveQueue();
+    tryEnqueue(quest,true);
     finishOnboarding();
     startQuest(quest);
   }
@@ -3039,6 +3300,1085 @@ $("#supportBtn").onclick=function(){
   note.textContent="Dziękujemy za chęć wsparcia. Link do dobrowolnego wsparcia pojawi się wkrótce — na razie po prostu korzystaj z aplikacji za darmo.";
   note.classList.remove("hidden");
 };
+
+
+/* ---------- v11: powrót bez wstydu, brain dump, skupienie, wieczór, dane ----------
+   Zasady bez zmian: dorosły ton peer-not-parent, zero kar/streaków/winy,
+   nic nie narzucać, jedno pytanie na ekran, głos pl-PL, darmowa aplikacja.
+   Nowe dane tylko w nowych kluczach jr11_* — dane v10 zostają nietknięte. */
+
+/* --- Dziennik zrobionego (wieczorny przegląd; tylko pozytywny zapis) --- */
+let doneLog=store.get("jr11_doneLog",[]);
+if(!Array.isArray(doneLog))doneLog=[];
+function recordDone(text,source){
+  text=(text||"").trim(); if(!text)return null;
+  const entry={text:text,source:source||"quest",date:new Date().toISOString()};
+  doneLog.unshift(entry);
+  doneLog=doneLog.slice(0,200);
+  store.set("jr11_doneLog",doneLog);
+  return entry;
+}
+function doneTodayList(now){
+  const today=(now?new Date(now):new Date());
+  const key=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+  return doneLog.filter(function(e){return String(e.date||"").slice(0,10)===key;});
+}
+
+/* --- Lista „Później”: osobna, widoczna, edytowalna --- */
+let laterItems=store.get("jr11_later",[]);
+if(!Array.isArray(laterItems))laterItems=[];
+laterItems=laterItems.filter(function(it){return it&&it.text;}).map(function(it){
+  return {id:it.id||("later-"+Date.now()+"-"+Math.floor(Math.random()*100000)),
+    text:String(it.text),createdAt:it.createdAt||Date.now()};
+});
+function saveLater(){store.set("jr11_later",laterItems);}
+function addLater(text){
+  text=(text||"").trim(); if(!text)return null;
+  const item={id:"later-"+Date.now()+"-"+Math.floor(Math.random()*100000),
+    text:text,createdAt:Date.now()};
+  laterItems.push(item); saveLater(); renderDashboardSafe();
+  return item;
+}
+function laterById(id){
+  return laterItems.find(function(it){return String(it.id)===String(id);})||null;
+}
+function editLater(id,text){
+  const item=laterById(id); text=(text||"").trim();
+  if(!item||!text)return null;
+  item.text=text; saveLater(); renderDashboardSafe();
+  return item;
+}
+let lastDeletedLater=null;
+function deleteLater(id){
+  const i=laterItems.findIndex(function(it){return String(it.id)===String(id);});
+  if(i<0)return false;
+  lastDeletedLater={item:laterItems[i],index:i};
+  laterItems.splice(i,1); saveLater(); renderDashboardSafe();
+  showDashUndo("Usunięte z listy „Później”: „"+lastDeletedLater.item.text+"”.",function(){
+    if(!lastDeletedLater)return;
+    laterItems.splice(Math.min(lastDeletedLater.index,laterItems.length),0,lastDeletedLater.item);
+    lastDeletedLater=null; saveLater(); renderDashboardSafe();
+  });
+  return true;
+}
+function laterToToday(id){
+  const item=laterById(id); if(!item)return null;
+  const quest=makeQuest(item.text);
+  if(!tryEnqueue(quest))return null; /* komunikat o limicie pokazuje tryEnqueue */
+  laterItems=laterItems.filter(function(it){return it!==item;});
+  saveLater(); renderDashboardSafe();
+  return quest;
+}
+
+/* --- Pasek Cofnij na pulpicie (usuwanie terminu / punktu z „Później”) --- */
+let dashUndoFn=null, dashUndoTimer=null;
+function showDashUndo(text,fn){
+  const bar=$("#v11UndoBar"), label=$("#v11UndoText");
+  dashUndoFn=fn||null;
+  if(!bar||!label)return;
+  label.textContent=text;
+  bar.classList.remove("hidden");
+  clearTimeout(dashUndoTimer);
+  dashUndoTimer=setTimeout(hideDashUndo,10000);
+}
+function hideDashUndo(){
+  clearTimeout(dashUndoTimer); dashUndoFn=null;
+  const bar=$("#v11UndoBar"); if(bar)bar.classList.add("hidden");
+}
+
+/* --- Terminy: minione nie znikają, akcje bez rozliczania --- */
+function addDaysStr(dateStr,days){
+  const p=dateStr.split("-").map(Number);
+  const d=new Date(p[0],p[1]-1,p[2]+days);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function pastAppointments(){
+  return sortedAppointments().filter(function(a){return daysUntil(a.date)<0;});
+}
+/* Najpilniejszy termin na dziś albo po czasie — przed questem w „Teraz najważniejsze”. */
+function urgentTerm(){
+  const appts=pastAppointments().concat(
+    upcomingAppointments().filter(function(a){return daysUntil(a.date)===0;}))
+    .map(function(a){return {kind:"appt",id:a.id,name:a.name,date:a.date,time:a.time};});
+  const guides=datedGuideItems().filter(function(it){return it.days<=0;})
+    .map(function(it){return {kind:"guide",id:it.guide.id,name:it.guide.title,date:it.date,time:it.time,guide:it.guide};});
+  const all=appts.concat(guides).sort(compareDateTime);
+  return all.length?all[0]:null;
+}
+function completeAppointment(id){
+  const a=appointments.find(function(x){return x.id===+id;});
+  if(!a)return null;
+  appointments=appointments.filter(function(x){return x.id!==a.id;});
+  if(editingAppointmentId===a.id)editingAppointmentId=null;
+  store.set("jr7_appointments",appointments);
+  recordDone(a.name,"termin");
+  attentionMsg="„"+a.name+"” załatwione ✓. Zamknięte i z głowy.";
+  renderDashboard();
+  return a;
+}
+function snoozeAppointment(id){
+  const a=appointments.find(function(x){return x.id===+id;});
+  if(!a)return null;
+  /* Po terminie liczymy tydzień od dziś, nie od minionej daty. */
+  a.date=addDaysStr(daysUntil(a.date)<0?todayStr():a.date,7);
+  store.set("jr7_appointments",appointments);
+  attentionMsg="„"+a.name+"” przełożone o tydzień: "+formatDateTime(a.date,a.time)+". Bez rozliczania.";
+  renderDashboard();
+  return a;
+}
+let lastDeletedAppointment=null;
+function deleteAppointmentUndo(id){
+  const i=appointments.findIndex(function(x){return x.id===+id;});
+  if(i<0)return false;
+  lastDeletedAppointment={item:appointments[i],index:i};
+  appointments.splice(i,1);
+  if(editingAppointmentId===lastDeletedAppointment.item.id)editingAppointmentId=null;
+  store.set("jr7_appointments",appointments);
+  renderDashboard();
+  showDashUndo("Usunięty termin: „"+lastDeletedAppointment.item.name+"”. Możesz cofnąć.",function(){
+    if(!lastDeletedAppointment)return;
+    appointments.splice(Math.min(lastDeletedAppointment.index,appointments.length),0,lastDeletedAppointment.item);
+    lastDeletedAppointment=null;
+    store.set("jr7_appointments",appointments);
+    renderDashboard();
+  });
+  return true;
+}
+function snoozeGuide(id){
+  const g=PERSONAL_GUIDES.find(function(x){return x.id===id;});
+  if(!g)return null;
+  const entry=guideEntryOf(g);
+  if(!entry.date)return null;
+  const next=addDaysStr(daysUntil(entry.date)<0?todayStr():entry.date,7);
+  guideDates[g.id]={date:next,time:entry.time};
+  saveGuideDates();
+  attentionMsg="„"+g.title+"” przełożone o tydzień: "+formatDateTime(next,entry.time)+". Bez rozliczania.";
+  renderGuide(); renderDashboardSafe();
+  return next;
+}
+
+/* --- Jedna rzecz na jutro (plan if-then z wieczornego przeglądu) --- */
+let tomorrowPlan=store.get("jr11_tomorrowPlan",null);
+if(tomorrowPlan&&(!tomorrowPlan.thing||!tomorrowPlan.date))tomorrowPlan=null;
+function saveTomorrowPlan(anchor,thing,now){
+  thing=(thing||"").trim(); if(!thing)return null;
+  anchor=(anchor||"kawie").trim()||"kawie";
+  const base=now?new Date(now):new Date();
+  const tomorrow=new Date(base.getFullYear(),base.getMonth(),base.getDate()+1);
+  const date=tomorrow.getFullYear()+"-"+String(tomorrow.getMonth()+1).padStart(2,"0")+"-"+String(tomorrow.getDate()).padStart(2,"0");
+  tomorrowPlan={date:date,anchor:anchor,thing:thing,createdAt:Date.now()};
+  store.set("jr11_tomorrowPlan",tomorrowPlan);
+  renderDashboardSafe();
+  return tomorrowPlan;
+}
+function planForToday(){
+  if(!tomorrowPlan)return null;
+  /* Pokazujemy rano w dniu planu; jeśli dzień minął, plan czeka spokojnie
+     bez daty i bez rozliczania, aż użytkownik sam zdecyduje. */
+  return daysUntil(tomorrowPlan.date)<=0?tomorrowPlan:null;
+}
+function clearTomorrowPlan(){
+  tomorrowPlan=null;
+  store.set("jr11_tomorrowPlan",null);
+  renderDashboardSafe();
+}
+function completePlan(){
+  const plan=planForToday(); if(!plan)return null;
+  recordDone(plan.thing,"plan");
+  clearTomorrowPlan();
+  return plan;
+}
+function skipPlanToLater(){
+  const plan=planForToday(); if(!plan)return null;
+  addLater(plan.thing);
+  clearTomorrowPlan();
+  return plan;
+}
+function startPlanQuest(){
+  const plan=planForToday(); if(!plan)return null;
+  const quest=makeQuest(plan.thing);
+  if(!tryEnqueue(quest,true))return null;
+  clearTomorrowPlan();
+  startQuest(quest);
+  return quest;
+}
+
+/* --- Ekran nakładkowy v11: jedno pytanie na ekran --- */
+let v11Screen="";
+function openV11(html,screen){
+  const overlay=$("#v11Overlay"), body=$("#v11Body");
+  if(!overlay||!body)return;
+  v11Screen=screen||"";
+  body.innerHTML=html;
+  overlay.classList.remove("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function closeV11(){
+  const overlay=$("#v11Overlay");
+  if(overlay)overlay.classList.add("hidden");
+  v11Screen="";
+  renderDashboardSafe();
+  updateFocusResumeBtn();
+}
+
+/* --- Powrót po przerwie bez wstydu --- */
+const RETURN_GAP_MS=3*24*60*60*1000;
+function shouldShowReturn(prev,now){
+  if(!prev||typeof prev!=="number")return false;
+  return (now-prev)>=RETURN_GAP_MS;
+}
+function touchLastSeen(now){
+  store.set("jr11_lastSeen",now||Date.now());
+}
+function openReturn(){
+  const hasQueue=queue.length>0;
+  openV11(
+    '<h2 id="v11Title">Dobrze, że jesteś. Zaczynamy od dziś.</h2>'+
+    '<p class="lead">Nic nie przepadło i nic nie musisz nadrabiać. Wybierz, jak chcesz wejść w dziś — albo po prostu pomiń ten ekran.</p>'+
+    (hasQueue?'<button type="button" class="primary" data-v11="triage-start">Przejrzyj kolejkę po jednej rzeczy</button>':"")+
+    '<button type="button" class="'+(hasQueue?"secondary":"primary")+'" data-v11="return-one">Zacznij od jednej rzeczy</button>'+
+    '<button type="button" class="ghost" data-v11="close">Pomiń</button>',
+    "return");
+}
+/* Triage kolejki: jedno zadanie na ekran, bez licznika zaległości. */
+let triageIds=[], triageIndex=0;
+function startTriage(){
+  triageIds=queue.map(function(t){return t.id;});
+  triageIndex=0;
+  renderTriage();
+}
+function triageCurrent(){
+  while(triageIndex<triageIds.length){
+    const quest=queue.find(function(t){return t.id===triageIds[triageIndex];});
+    if(quest)return quest;
+    triageIndex++;
+  }
+  return null;
+}
+function renderTriage(){
+  const quest=triageCurrent();
+  if(!quest){
+    openV11(
+      '<h2 id="v11Title">Gotowe. Kolejka jest taka, jaką chcesz na dziś.</h2>'+
+      '<p class="lead">Reszta poczeka spokojnie — na liście „Później” albo poza aplikacją. Bez rozliczania.</p>'+
+      (queue.length?'<button type="button" class="primary" data-v11="return-one">Zacznij od jednej rzeczy</button>':"")+
+      '<button type="button" class="ghost" data-v11="close">Zamknij</button>',
+      "triage-done");
+    return;
+  }
+  openV11(
+    '<p class="survey-progress">Przegląd kolejki · jedno zadanie na raz</p>'+
+    '<h2 id="v11Title">Czy to nadal jest na dziś?</h2>'+
+    '<div class="big v11-big">'+escapeHtml(quest.task)+'</div>'+
+    '<p class="note">'+escapeHtml(quest.command)+'</p>'+
+    '<button type="button" class="primary" data-v11="triage-keep">Zostaw na dziś</button>'+
+    '<div class="row"><button type="button" data-v11="triage-later">Później</button>'+
+    '<button type="button" data-v11="triage-delete">Usuń</button></div>'+
+    '<button type="button" class="ghost" data-v11="close">Pomiń resztę przeglądu</button>',
+    "triage");
+}
+function triageDecide(decision){
+  const quest=triageCurrent();
+  if(!quest)return null;
+  if(decision==="later"){
+    addLater(quest.task);
+    queue=queue.filter(function(t){return t.id!==quest.id;});
+    saveQueue();
+  }else if(decision==="delete"){
+    queue=queue.filter(function(t){return t.id!==quest.id;});
+    saveQueue();
+  }
+  /* "keep": zadanie zostaje w kolejce bez zmian. */
+  triageIndex++;
+  renderTriage();
+  return quest;
+}
+
+/* --- Brain dump: najpierw przechwycenie, sortowanie osobno --- */
+function splitDump(text){
+  return String(text||"").split(/\r?\n/)
+    .map(function(line){
+      return line.replace(/^\s*(?:[-*•·]|\d+[.)])\s+/,"").trim();
+    })
+    .filter(Boolean);
+}
+let dumpItems=[], dumpIndex=0, dumpCounts={today:0,later:0,deleted:0};
+function openBrainDump(){
+  const draft=store.get("jr11_dumpDraft","");
+  openV11(
+    '<h2 id="v11Title">Wyrzuć wszystko z głowy</h2>'+
+    '<p class="lead">Bez sortowania i bez oceniania. Jedna linia to jedno zadanie — możesz też wkleić listę z notatnika.</p>'+
+    '<label for="dumpInput">Wszystko, co chodzi Ci po głowie</label>'+
+    '<textarea id="dumpInput" class="v11-dump" placeholder="np. zadzwonić do dentysty&#10;kupić baterie&#10;odpisać na maila…">'+escapeHtml(draft||"")+'</textarea>'+
+    '<button type="button" class="secondary" data-v11="dump-mic">🎙 Podyktuj (każda myśl w nowej linii)</button>'+
+    '<p class="status" id="dumpMicStatus" aria-live="polite"></p>'+
+    '<p class="note" id="dumpNote" aria-live="polite"></p>'+
+    '<button type="button" class="primary" data-v11="dump-sort">Sortuj po jednej rzeczy</button>'+
+    '<button type="button" class="secondary" data-v11="dump-skip-sort">Pomiń sortowanie — wszystko na „Później”</button>'+
+    '<button type="button" class="ghost" data-v11="close">Zamknij (tekst zostanie zapisany)</button>',
+    "dump");
+  const input=$("#dumpInput");
+  if(input){
+    input.addEventListener("input",function(){
+      store.set("jr11_dumpDraft",input.value);
+    });
+  }
+}
+function captureDump(){
+  const input=$("#dumpInput");
+  const items=splitDump(input?input.value:"");
+  if(!items.length){
+    const note=$("#dumpNote");
+    if(note)note.textContent="Pole jest puste. Wpisz albo podyktuj cokolwiek — nawet jedno hasło.";
+    if(input)input.focus();
+    return null;
+  }
+  store.set("jr11_dumpDraft","");
+  return items;
+}
+function startDumpSort(){
+  const items=captureDump(); if(!items)return;
+  dumpItems=items; dumpIndex=0; dumpCounts={today:0,later:0,deleted:0};
+  renderDumpSort();
+}
+function renderDumpSort(){
+  if(dumpIndex>=dumpItems.length){renderDumpDone();return;}
+  openV11(
+    '<p class="survey-progress">Sortowanie · jedna rzecz na raz</p>'+
+    '<h2 id="v11Title">Gdzie to ma trafić?</h2>'+
+    '<div class="big v11-big">'+escapeHtml(dumpItems[dumpIndex])+'</div>'+
+    '<button type="button" class="primary" data-v11="sort-today">Dziś — do kolejki</button>'+
+    '<div class="row"><button type="button" data-v11="sort-later">Później</button>'+
+    '<button type="button" data-v11="sort-delete">Usuń</button></div>'+
+    '<button type="button" class="ghost" data-v11="sort-skip-rest">Pomiń resztę sortowania (reszta na „Później”)</button>',
+    "sort");
+}
+function dumpSortDecide(decision){
+  if(dumpIndex>=dumpItems.length)return null;
+  const text=dumpItems[dumpIndex];
+  if(decision==="today"){
+    if(tryEnqueue(makeQuest(text)))dumpCounts.today++;
+    else{addLater(text);dumpCounts.later++;}
+  }else if(decision==="later"){
+    addLater(text); dumpCounts.later++;
+  }else{
+    dumpCounts.deleted++;
+  }
+  dumpIndex++;
+  renderDumpSort();
+  return text;
+}
+function dumpSkipSort(){
+  const items=captureDump(); if(!items)return;
+  items.forEach(function(text){addLater(text);});
+  dumpItems=items; dumpIndex=items.length;
+  dumpCounts={today:0,later:items.length,deleted:0};
+  renderDumpDone();
+}
+function dumpSkipRest(){
+  while(dumpIndex<dumpItems.length){
+    addLater(dumpItems[dumpIndex]);
+    dumpCounts.later++;
+    dumpIndex++;
+  }
+  renderDumpDone();
+}
+function renderDumpDone(){
+  const parts=[];
+  if(dumpCounts.today)parts.push("na dziś: "+dumpCounts.today);
+  if(dumpCounts.later)parts.push("na „Później”: "+dumpCounts.later);
+  if(dumpCounts.deleted)parts.push("usunięte: "+dumpCounts.deleted);
+  openV11(
+    '<h2 id="v11Title">Głowa lżejsza?</h2>'+
+    '<p class="lead">Wszystko jest zapisane'+(parts.length?" ("+parts.join(" · ")+")":"")+'. Nie musisz robić tego teraz — lista „Później” poczeka na pulpicie.</p>'+
+    (queue.length?'<button type="button" class="primary" data-v11="return-one">Zacznij od jednej rzeczy</button>':"")+
+    '<button type="button" class="ghost" data-v11="close">Zamknij</button>',
+    "dump-done");
+  renderDashboardSafe();
+}
+
+/* --- Focus timer / towarzyszenie (body doubling solo) --- */
+let focusState=store.get("jr11_focus",null);
+if(focusState&&(!focusState.goal||!focusState.status))focusState=null;
+let focusDraft={questId:null,taskTitle:"",rewardId:""};
+let focusRewardClaim=null;
+function saveFocus(){store.set("jr11_focus",focusState);}
+function startFocus(goal,minutes,questId,now){
+  now=now||Date.now();
+  goal=(goal||"").trim()||"Jedna rzecz";
+  minutes=[10,15,25,50].includes(+minutes)?+minutes:25;
+  focusState={goal:goal,questId:questId||null,minutes:minutes,
+    startedAt:now,endsAt:now+minutes*60000,pausedRemainingMs:null,
+    status:"running",endedEarly:false,markedDone:false};
+  saveFocus();
+  return focusState;
+}
+function focusRemainingMs(now){
+  if(!focusState)return 0;
+  now=now||Date.now();
+  if(focusState.status==="paused")return Math.max(0,focusState.pausedRemainingMs||0);
+  if(focusState.status==="running")return Math.max(0,focusState.endsAt-now);
+  return 0;
+}
+function pauseFocus(now){
+  if(!focusState||focusState.status!=="running")return null;
+  focusState.pausedRemainingMs=focusRemainingMs(now);
+  focusState.status="paused";
+  saveFocus();
+  return focusState;
+}
+function resumeFocus(now){
+  if(!focusState||focusState.status!=="paused")return null;
+  now=now||Date.now();
+  focusState.endsAt=now+(focusState.pausedRemainingMs||0);
+  focusState.pausedRemainingMs=null;
+  focusState.status="running";
+  saveFocus();
+  return focusState;
+}
+function extendFocus(extraMinutes,now){
+  if(!focusState)return null;
+  now=now||Date.now();
+  const extra=(extraMinutes||10)*60000;
+  if(focusState.status==="paused"){
+    focusState.pausedRemainingMs=(focusState.pausedRemainingMs||0)+extra;
+  }else{
+    if(focusState.status==="done"){
+      focusState.endsAt=now+extra;
+    }else{
+      focusState.endsAt=Math.max(focusState.endsAt,now)+extra;
+    }
+    focusState.status="running";
+    focusState.endedEarly=false;
+    focusState.dismissed=false;
+  }
+  saveFocus();
+  return focusState;
+}
+function finishFocus(early,now){
+  if(!focusState)return null;
+  focusState.status="done";
+  focusState.endedEarly=!!early;
+  focusState.finishedAt=now||Date.now();
+  saveFocus();
+  return focusState;
+}
+function clearFocus(){
+  focusState=null; focusRewardClaim=null;
+  saveFocus();
+  updateFocusResumeBtn();
+}
+function openFocusSetup(quest){
+  focusDraft={questId:quest?quest.id:null,
+    taskTitle:quest?quest.task:"",
+    rewardId:quest?(quest.rewardId||""):""};
+  const goal=quest?quest.task:"";
+  openV11(
+    '<h2 id="v11Title">Skup się ze mną</h2>'+
+    '<p class="lead">Powiedz, na czym się skupiasz, wybierz czas i tyle. Będę tu z Tobą — bez sprawdzania i bez kary za przerwanie.</p>'+
+    '<label for="focusGoalInput">Na czym się skupiasz?</label>'+
+    '<input type="text" id="focusGoalInput" value="'+escapeHtml(goal)+'" placeholder="np. odpisać na maila"> '+
+    '<label>Na jak długo?</label>'+
+    '<div class="chips" id="focusDurations">'+
+    [10,15,25,50].map(function(m){
+      return '<button type="button" data-focus-min="'+m+'" class="'+(m===25?"active":"")+'">'+m+' min</button>';
+    }).join("")+'</div>'+
+    '<button type="button" class="primary" data-v11="focus-start">Zaczynamy</button>'+
+    '<button type="button" class="ghost" data-v11="close">Może później</button>',
+    "focus-setup");
+}
+let focusChosenMinutes=25;
+function renderFocusRun(){
+  if(!focusState)return;
+  const paused=focusState.status==="paused";
+  openV11(
+    '<p class="survey-progress">Skupienie · jestem tu z Tobą</p>'+
+    '<h2 id="v11Title">'+escapeHtml(focusState.goal)+'</h2>'+
+    '<div class="v11-clock" id="focusClock" aria-live="off">'+formatClock(focusRemainingMs())+'</div>'+
+    '<div class="timer"><div class="bar" id="focusBar"></div></div>'+
+    '<p class="note" id="focusNote">'+(paused
+      ? "Pauza. Czas stoi w miejscu — wróć, kiedy chcesz."
+      : "Cisza i jedna rzecz. Reszta świata poczeka.")+'</p>'+
+    '<div class="row">'+
+    (paused
+      ? '<button type="button" class="done" data-v11="focus-resume">Wznów</button>'
+      : '<button type="button" data-v11="focus-pause">Pauza</button>')+
+    '<button type="button" data-v11="focus-extend">Jeszcze 10 minut</button></div>'+
+    '<button type="button" class="secondary" data-v11="focus-end-today">Kończę na dziś</button>'+
+    '<button type="button" class="ghost" data-v11="close">Zamknij ekran (timer działa dalej)</button>',
+    "focus-run");
+  updateFocusClock();
+}
+function updateFocusClock(){
+  const clock=$("#focusClock"), bar=$("#focusBar");
+  if(!clock||!focusState)return;
+  const remaining=focusRemainingMs();
+  clock.textContent=formatClock(remaining);
+  if(bar){
+    const total=(focusState.minutes||25)*60000;
+    bar.style.width=Math.min(100,total?remaining/total*100:0)+"%";
+  }
+}
+function renderFocusDone(){
+  if(!focusState)return;
+  const quest=focusState.questId
+    ? queue.find(function(t){return t.id===focusState.questId;}) : null;
+  const canMark=!!quest&&!focusState.markedDone;
+  openV11(
+    '<h2 id="v11Title">'+(focusState.endedEarly
+      ? "Kończysz na dziś — to też jest domknięcie."
+      : "Czas minął. Zrobione tyle, ile się dało.")+'</h2>'+
+    '<p class="lead">„'+escapeHtml(focusState.goal)+'” — tyle, ile udało się zrobić, tyle się liczy. Bez rozliczania reszty.</p>'+
+    '<div id="focusRewardClaim">'+(focusRewardClaim?rewardClaimHtml(focusRewardClaim):"")+'</div>'+
+    (canMark?'<button type="button" class="primary" data-v11="focus-mark-done">Oznacz zadanie jako zrobione ✓</button>':"")+
+    (focusState.markedDone?'<p class="note">Zadanie oznaczone jako zrobione. Nagroda powyżej jest Twoja.</p>':"")+
+    '<button type="button" class="secondary" data-v11="focus-extend">Jeszcze 10 minut</button>'+
+    '<button type="button" class="ghost" data-v11="focus-close">Zamknij</button>',
+    "focus-done");
+}
+function markFocusQuestDone(){
+  if(!focusState||!focusState.questId||focusState.markedDone)return null;
+  const quest=queue.find(function(t){return t.id===focusState.questId;});
+  if(!quest)return null;
+  queue=queue.filter(function(t){return t.id!==quest.id;});
+  if(current&&current.id===quest.id){
+    current=null;
+    document.body.classList.remove("quest-mode");
+    const step=$("#stepCard"); if(step)step.classList.add("hidden");
+  }
+  saveQueue();
+  gainXP(25);
+  recordDone(quest.task,"skupienie");
+  focusState.markedDone=true;
+  saveFocus();
+  focusRewardClaim={claimId:Date.now(),reason:"quest",big:false,
+    preselectedId:quest.rewardId||selectedRewardId||"",claimedLabel:"",deferred:false};
+  renderFocusDone();
+  renderDashboardSafe();
+  return quest;
+}
+function updateFocusResumeBtn(){
+  const btn=$("#focusResumeBtn");
+  if(!btn)return;
+  const active=focusState&&(focusState.status==="running"||focusState.status==="paused"||focusState.status==="done");
+  btn.classList.toggle("hidden",!active);
+  if(active){
+    btn.textContent=focusState.status==="done"
+      ? "🤝 Skupienie zakończone — zobacz domknięcie"
+      : "🤝 Wróć do skupienia: "+focusState.goal;
+  }
+}
+setInterval(function(){
+  if(!focusState)return;
+  if(focusState.status==="running"&&focusRemainingMs()<=0){
+    finishFocus(false);
+    if(navigator.vibrate)navigator.vibrate([120,60,120]);
+    if(v11Screen==="focus-run")renderFocusDone();
+    updateFocusResumeBtn();
+    return;
+  }
+  if(v11Screen==="focus-run")updateFocusClock();
+},500);
+
+/* --- Wieczorny przegląd: 3 kroki, jeden na ekran, bez rozliczania --- */
+let eveningAnchor="kawie";
+function eveningDoneToday(){
+  const done=doneTodayList().map(function(e){return e.text;});
+  const today=todayStr();
+  const rewards=rewardState.history
+    .filter(function(h){return String(h.date||"").slice(0,10)===today;})
+    .map(function(h){return "Nagroda: "+h.label;});
+  return done.concat(rewards);
+}
+function openEvening(){
+  const done=eveningDoneToday();
+  openV11(
+    '<p class="survey-progress">Wieczorny przegląd · krok 1 z 3</p>'+
+    '<h2 id="v11Title">Co dziś udało się zrobić?</h2>'+
+    (done.length
+      ? '<ul class="v11-done-list">'+done.map(function(text){
+          return '<li>✓ '+escapeHtml(text)+'</li>';
+        }).join("")+'</ul><p class="lead">To już jest za Tobą i z głowy.</p>'
+      : '<p class="lead">Dziś mogło być różnie. Dzień bez odhaczonych rzeczy też da się spokojnie zamknąć.</p>')+
+    '<button type="button" class="primary" data-v11="evening-2">Dalej</button>'+
+    '<button type="button" class="ghost" data-v11="close">Pomiń przegląd</button>',
+    "evening-1");
+}
+function renderEveningDump(){
+  openV11(
+    '<p class="survey-progress">Wieczorny przegląd · krok 2 z 3</p>'+
+    '<h2 id="v11Title">Coś jeszcze chodzi Ci po głowie?</h2>'+
+    '<p class="lead">Wyrzuć to tutaj, jedna myśl w linii. Trafi na listę „Później” — głowa może odpocząć. Możesz też pominąć.</p>'+
+    '<label for="eveningDumpInput">Na jutro i dalej (opcjonalnie)</label>'+
+    '<textarea id="eveningDumpInput" class="v11-dump" placeholder="np. kupić mleko&#10;zadzwonić do mamy…"></textarea>'+
+    '<button type="button" class="secondary" data-v11="evening-mic">🎙 Podyktuj</button>'+
+    '<p class="status" id="eveningMicStatus" aria-live="polite"></p>'+
+    '<button type="button" class="primary" data-v11="evening-3">Dalej</button>'+
+    '<button type="button" class="ghost" data-v11="evening-3-skip">Pomiń ten krok</button>',
+    "evening-2");
+}
+function renderEveningPlan(){
+  const anchors=[["kawie","po kawie"],["śniadaniu","po śniadaniu"],["wejściu do domu","po wejściu do domu"]];
+  openV11(
+    '<p class="survey-progress">Wieczorny przegląd · krok 3 z 3</p>'+
+    '<h2 id="v11Title">Jedna rzecz na jutro</h2>'+
+    '<p class="lead">Jutro po… (wybierz kotwicę, która naprawdę się wydarzy)</p>'+
+    '<div class="chips" id="eveningAnchors">'+
+    anchors.map(function(a){
+      return '<button type="button" data-evening-anchor="'+a[0]+'" class="'+(eveningAnchor===a[0]?"active":"")+'">'+a[1]+'</button>';
+    }).join("")+
+    '<button type="button" data-evening-anchor="__custom" class="'+(eveningAnchor==="__custom"?"active":"")+'">własna…</button></div>'+
+    '<div id="eveningCustomWrap" class="'+(eveningAnchor==="__custom"?"":"hidden")+'">'+
+    '<label for="eveningCustomAnchor">Jutro po…</label>'+
+    '<input type="text" id="eveningCustomAnchor" placeholder="np. powrocie z pracy"></div>'+
+    '<label for="eveningThingInput">…zrobię jedną rzecz:</label>'+
+    '<input type="text" id="eveningThingInput" placeholder="np. zadzwonię do dentysty"> '+
+    '<button type="button" class="secondary" data-v11="evening-thing-mic">🎙 Podyktuj rzecz</button>'+
+    '<p class="note" id="eveningNote" aria-live="polite"></p>'+
+    '<button type="button" class="primary" data-v11="evening-save">Zapisz i zamknij dzień</button>'+
+    '<button type="button" class="ghost" data-v11="evening-close-day">Zamknij dzień bez planu</button>',
+    "evening-3");
+}
+function renderEveningClose(plan){
+  openV11(
+    '<h2 id="v11Title">Dzień zamknięty. 🌙</h2>'+
+    '<p class="lead">'+(plan
+      ? "Jutro po "+escapeHtml(plan.anchor)+" zrobisz: "+escapeHtml(plan.thing)+". Rano pokażę Ci to na pulpicie — dziś już nic nie musisz pamiętać."
+      : "Wszystko, co miało poczekać, poczeka. Dziś już nic nie musisz pamiętać.")+'</p>'+
+    '<button type="button" class="primary" data-v11="close">Dobranoc</button>',
+    "evening-close");
+}
+
+/* --- „Nie mogę zacząć”: mikro-krok albo odpoczynek jako zadanie --- */
+function microStepFor(quest){
+  if(!quest)return "";
+  if(quest.smallSteps&&quest.smallSteps.length)return quest.smallSteps[0];
+  if(quest.checklist&&quest.checklist.length){
+    const first=quest.checklist.find(function(i){return !i.done;});
+    if(first)return first.label;
+  }
+  return "Otwórz sprawę „"+quest.task+"” i zrób pierwszy ruch, jaki przyjdzie Ci do głowy.";
+}
+function openCantStart(){
+  const quest=queue[0]||null;
+  openV11(
+    '<h2 id="v11Title">Nie musisz zaczynać od całości.</h2>'+
+    (quest
+      ? '<p class="lead">Dwie minuty wystarczą na start. Mikro-krok z pierwszego zadania:</p>'+
+        '<div class="big v11-big">'+escapeHtml(microStepFor(quest))+'</div>'+
+        '<p class="note">Zadanie: '+escapeHtml(quest.task)+'. Po dwóch minutach możesz przestać — to też się liczy.</p>'+
+        '<button type="button" class="primary" data-v11="cant-micro">Zrób 2 minuty tego</button>'
+      : '<p class="lead">Kolejka jest pusta, więc nie ma nic, od czego trzeba zaczynać. Możesz wyrzucić myśli z głowy albo po prostu odpocząć.</p>'+
+        '<button type="button" class="primary" data-v11="dump-open">Wyrzuć wszystko z głowy</button>')+
+    '<button type="button" class="secondary" data-v11="cant-rest">Odpoczynek też jest zadaniem</button>'+
+    '<button type="button" class="ghost" data-v11="close">Zamknij</button>',
+    "cant");
+}
+function startMicroStep(){
+  const quest=queue[0];
+  if(!quest)return null;
+  energy="low";
+  closeV11();
+  startQuest(quest);
+  setMinutes(2);
+  const feedback=$("#feedback");
+  if(feedback)feedback.textContent="Tylko 2 minuty mikro-kroku: "+microStepFor(quest)+" Potem możesz przestać, bez winy.";
+  return quest;
+}
+function startRestQuest(){
+  const quest=makeQuest("Odpocznę bez poczucia winy");
+  if(!tryEnqueue(quest,true))return null;
+  closeV11();
+  startQuest(quest);
+  setMinutes(10);
+  const feedback=$("#feedback");
+  if(feedback)feedback.textContent="Odpoczynek to legitne zadanie. Zrób go po swojemu i oznacz jako zrobiony, kiedy będziesz gotowy.";
+  return quest;
+}
+
+/* --- Zapomniany stoper trybu prostego (>4 h) --- */
+const FORGOTTEN_TIMER_MS=4*60*60*1000;
+function forgottenTimerItem(now){
+  now=now||Date.now();
+  return listState.items.find(function(it){
+    return it.runningSince&&(now-it.runningSince)>FORGOTTEN_TIMER_MS;
+  })||null;
+}
+function resolveForgottenTimer(choice,now){
+  now=now||Date.now();
+  const item=forgottenTimerItem(now);
+  if(!item)return null;
+  if(choice==="save"){
+    item.elapsedMs=itemElapsedMs(item,now);
+  }
+  /* "reset": kasujemy tylko zapomniany odcinek, wcześniejszy czas zostaje. */
+  item.runningSince=null;
+  saveList(); renderList(); renderDashboardSafe();
+  renderForgottenBar();
+  return item;
+}
+function renderForgottenBar(){
+  const bar=$("#forgottenBar");
+  if(!bar)return;
+  const item=forgottenTimerItem();
+  if(!item){bar.classList.add("hidden");bar.innerHTML="";return;}
+  bar.innerHTML='<span class="grow">Stoper punktu „'+escapeHtml(item.text)+'” działa już bardzo długo. Zapisać ten czas czy wyzerować stoper?</span>'+
+    '<button type="button" data-forgotten="save">Zapisz czas</button>'+
+    '<button type="button" data-forgotten="reset">Wyzeruj stoper</button>';
+  bar.classList.remove("hidden");
+}
+function openForgottenTimer(){
+  const item=forgottenTimerItem();
+  if(!item)return;
+  openV11(
+    '<h2 id="v11Title">Stoper działa już bardzo długo.</h2>'+
+    '<p class="lead">Punkt „'+escapeHtml(item.text)+'” ma włączony stoper od dłuższego czasu. Nic się nie stało — zdecyduj tylko, co zrobić z tym czasem.</p>'+
+    '<button type="button" class="primary" data-v11="forgotten-save">Zapisz czas</button>'+
+    '<button type="button" class="secondary" data-v11="forgotten-reset">Wyzeruj stoper</button>'+
+    '<button type="button" class="ghost" data-v11="close">Zdecyduję później</button>',
+    "forgotten");
+}
+
+/* --- Bezpieczeństwo danych: eksport / import / .ics / usuń wszystko --- */
+function appDataKeys(){
+  const keys=[];
+  for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i);
+    if(key&&key.indexOf("jr")===0)keys.push(key);
+  }
+  return keys.sort();
+}
+function collectAppData(){
+  const data={};
+  appDataKeys().forEach(function(key){
+    try{data[key]=JSON.parse(localStorage.getItem(key));}
+    catch(e){data[key]=localStorage.getItem(key);}
+  });
+  return data;
+}
+function exportDataObject(){
+  return {app:"jedna-rzecz",version:11,exportedAt:new Date().toISOString(),
+    data:collectAppData()};
+}
+function importDataObject(obj){
+  if(!obj||obj.app!=="jedna-rzecz"||!obj.data||typeof obj.data!=="object")return false;
+  const keys=Object.keys(obj.data).filter(function(k){return k.indexOf("jr")===0;});
+  if(!keys.length)return false;
+  appDataKeys().forEach(function(k){localStorage.removeItem(k);});
+  keys.forEach(function(k){
+    localStorage.setItem(k,JSON.stringify(obj.data[k]));
+  });
+  return true;
+}
+function deleteAllData(){
+  appDataKeys().forEach(function(k){localStorage.removeItem(k);});
+  return true;
+}
+function icsEscape(text){
+  return String(text||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;")
+    .replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
+}
+function icsDateTime(date,time){
+  const d=date.replace(/-/g,"");
+  if(!validTime(time))return d;
+  return d+"T"+time.replace(":","")+"00";
+}
+function allTermEvents(){
+  const appts=appointments.map(function(a){
+    return {uid:"appt-"+a.id+"@jedna-rzecz",name:a.name,date:a.date,time:a.time};
+  });
+  const guides=datedGuideItems().map(function(it){
+    return {uid:"guide-"+it.guide.id+"@jedna-rzecz",name:it.guide.title,date:it.date,time:it.time};
+  });
+  return appts.concat(guides).sort(compareDateTime);
+}
+function buildIcs(events,now){
+  const stamp=(now?new Date(now):new Date()).toISOString()
+    .replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Jedna Rzecz//v11//PL",
+    "CALSCALE:GREGORIAN"];
+  (events||[]).forEach(function(ev){
+    const hasTime=!!validTime(ev.time);
+    lines.push("BEGIN:VEVENT");
+    lines.push("UID:"+ev.uid);
+    lines.push("DTSTAMP:"+stamp);
+    lines.push(hasTime
+      ? "DTSTART:"+icsDateTime(ev.date,ev.time)
+      : "DTSTART;VALUE=DATE:"+icsDateTime(ev.date,""));
+    lines.push("SUMMARY:"+icsEscape(ev.name));
+    lines.push("DESCRIPTION:"+icsEscape("Termin z aplikacji Jedna Rzecz."));
+    lines.push("BEGIN:VALARM","ACTION:DISPLAY",
+      "DESCRIPTION:"+icsEscape(ev.name),"TRIGGER:-P1D","END:VALARM");
+    if(hasTime){
+      lines.push("BEGIN:VALARM","ACTION:DISPLAY",
+        "DESCRIPTION:"+icsEscape(ev.name),"TRIGGER:-PT1H","END:VALARM");
+    }
+    lines.push("END:VEVENT");
+  });
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n")+"\r\n";
+}
+function downloadFile(filename,content,type){
+  try{
+    const blob=new Blob([content],{type:type||"text/plain;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url; a.download=filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);
+    return true;
+  }catch(e){return false;}
+}
+function dataNote(msg){
+  const el=$("#dataNote");
+  if(el)el.textContent=msg;
+}
+
+/* --- Edycja punktu z listy „Później” --- */
+function openLaterEdit(id){
+  const item=laterById(id); if(!item)return;
+  openV11(
+    '<h2 id="v11Title">Edytuj punkt z listy „Później”</h2>'+
+    '<label for="laterEditInput">Treść punktu</label>'+
+    '<input type="text" id="laterEditInput" value="'+escapeHtml(item.text)+'"> '+
+    '<button type="button" class="primary" data-v11="later-edit-save" data-id="'+escapeHtml(item.id)+'">Zapisz</button>'+
+    '<button type="button" class="ghost" data-v11="close">Anuluj</button>',
+    "later-edit");
+}
+
+/* --- Obsługa kliknięć nakładki v11 --- */
+$("#v11Overlay").addEventListener("click",function(e){
+  const focusMin=e.target.closest("[data-focus-min]");
+  if(focusMin){
+    focusChosenMinutes=+focusMin.dataset.focusMin;
+    $$("#focusDurations [data-focus-min]").forEach(function(b){
+      b.classList.toggle("active",b===focusMin);
+    });
+    return;
+  }
+  const anchorBtn=e.target.closest("[data-evening-anchor]");
+  if(anchorBtn){
+    eveningAnchor=anchorBtn.dataset.eveningAnchor;
+    const thingEl=$("#eveningThingInput"), customEl=$("#eveningCustomAnchor");
+    const thing=thingEl?thingEl.value:"", custom=customEl?customEl.value:"";
+    renderEveningPlan();
+    const newThing=$("#eveningThingInput"), newCustom=$("#eveningCustomAnchor");
+    if(newThing)newThing.value=thing;
+    if(newCustom)newCustom.value=custom;
+    return;
+  }
+  /* Nagroda na ekranie domknięcia skupienia (ten sam widok co finał questa). */
+  if(v11Screen==="focus-done"&&focusRewardClaim&&!focusRewardClaim.claimedLabel&&!focusRewardClaim.deferred){
+    const pick=e.target.closest("[data-claim-reward]");
+    const more=e.target.closest("[data-claim-more]");
+    const later=e.target.closest("[data-claim-later]");
+    if(pick){
+      const reward=rewardById(pick.dataset.claimReward);
+      if(reward){
+        claimReward(reward,focusRewardClaim.reason);
+        focusRewardClaim.claimedLabel=reward.label;
+        renderFocusDone();
+      }
+      return;
+    }
+    if(more){focusRewardClaim.showAll=true;renderFocusDone();return;}
+    if(later){
+      deferReward(focusRewardClaim.reason,focusRewardClaim.big);
+      focusRewardClaim.deferred=true;
+      renderFocusDone();
+      return;
+    }
+  }
+  const b=e.target.closest("[data-v11]");
+  if(!b)return;
+  const action=b.dataset.v11;
+  if(action==="close"){
+    if((v11Screen==="focus-run"||v11Screen==="focus-done")&&focusState){
+      focusState.dismissed=true; saveFocus();
+    }
+    closeV11();
+  }
+  if(action==="triage-start")startTriage();
+  if(action==="triage-keep")triageDecide("keep");
+  if(action==="triage-later")triageDecide("later");
+  if(action==="triage-delete")triageDecide("delete");
+  if(action==="return-one"){
+    closeV11();
+    if(queue.length)startQuest(queue[0]);
+    else showSection("questy");
+  }
+  if(action==="dump-open")openBrainDump();
+  if(action==="dump-mic")startRecognition("dumpInput");
+  if(action==="dump-sort")startDumpSort();
+  if(action==="dump-skip-sort")dumpSkipSort();
+  if(action==="sort-today")dumpSortDecide("today");
+  if(action==="sort-later")dumpSortDecide("later");
+  if(action==="sort-delete")dumpSortDecide("delete");
+  if(action==="sort-skip-rest")dumpSkipRest();
+  if(action==="focus-start"){
+    const goalEl=$("#focusGoalInput");
+    startFocus(goalEl?goalEl.value:"",focusChosenMinutes,focusDraft.questId);
+    focusRewardClaim=null;
+    renderFocusRun();
+    updateFocusResumeBtn();
+  }
+  if(action==="focus-pause"){pauseFocus();renderFocusRun();}
+  if(action==="focus-resume"){resumeFocus();renderFocusRun();}
+  if(action==="focus-extend"){
+    extendFocus(10);
+    focusRewardClaim=null;
+    renderFocusRun();
+    updateFocusResumeBtn();
+  }
+  if(action==="focus-end-today"){finishFocus(true);renderFocusDone();updateFocusResumeBtn();}
+  if(action==="focus-mark-done")markFocusQuestDone();
+  if(action==="focus-close"){clearFocus();closeV11();}
+  if(action==="evening-2")renderEveningDump();
+  if(action==="evening-mic")startRecognition("eveningDumpInput");
+  if(action==="evening-thing-mic")startRecognition("eveningThingInput");
+  if(action==="evening-3"||action==="evening-3-skip"){
+    if(action==="evening-3"){
+      const input=$("#eveningDumpInput");
+      splitDump(input?input.value:"").forEach(function(text){addLater(text);});
+    }
+    renderEveningPlan();
+  }
+  if(action==="evening-save"){
+    const thingEl=$("#eveningThingInput");
+    const thing=thingEl?thingEl.value.trim():"";
+    if(!thing){
+      const note=$("#eveningNote");
+      if(note)note.textContent="Wpisz jedną rzecz na jutro albo zamknij dzień bez planu — obie opcje są w porządku.";
+      if(thingEl)thingEl.focus();
+      return;
+    }
+    let anchor=eveningAnchor;
+    if(anchor==="__custom"){
+      const custom=$("#eveningCustomAnchor");
+      anchor=custom&&custom.value.trim()?custom.value.trim():"kawie";
+    }
+    const plan=saveTomorrowPlan(anchor,thing);
+    renderEveningClose(plan);
+  }
+  if(action==="evening-close-day")renderEveningClose(null);
+  if(action==="cant-micro")startMicroStep();
+  if(action==="cant-rest")startRestQuest();
+  if(action==="forgotten-save"){resolveForgottenTimer("save");closeV11();}
+  if(action==="forgotten-reset"){resolveForgottenTimer("reset");closeV11();}
+  if(action==="later-edit-save"){
+    const input=$("#laterEditInput");
+    if(input)editLater(b.dataset.id,input.value);
+    closeV11();
+  }
+});
+
+/* --- Wejścia v11: pulpit, Questy, ekran questa, Profil --- */
+$("#dumpBtnDash").onclick=function(){openBrainDump();};
+$("#cantBtn").onclick=function(){openCantStart();};
+$("#eveningBtn").onclick=function(){openEvening();};
+$("#dumpBtnQuests").onclick=function(){openBrainDump();};
+$("#focusBtn").onclick=function(){openFocusSetup(current);};
+$("#focusResumeBtn").onclick=function(){
+  if(!focusState)return;
+  if(focusState.status==="done")renderFocusDone();
+  else renderFocusRun();
+};
+$("#v11UndoBtn").onclick=function(){
+  const fn=dashUndoFn;
+  hideDashUndo();
+  if(fn)fn();
+};
+const forgottenBarEl=$("#forgottenBar");
+if(forgottenBarEl)forgottenBarEl.addEventListener("click",function(e){
+  const b=e.target.closest("[data-forgotten]");
+  if(b)resolveForgottenTimer(b.dataset.forgotten);
+});
+$("#exportDataBtn").onclick=function(){
+  const ok=downloadFile("jedna-rzecz-kopia-"+todayStr()+".json",
+    JSON.stringify(exportDataObject(),null,2),"application/json");
+  dataNote(ok
+    ? "Kopia pobrana. Trzymaj ją tam, gdzie trzymasz ważne pliki — wczytasz ją na innym telefonie przyciskiem „Wczytaj kopię”."
+    : "Nie udało się pobrać kopii w tej przeglądarce. Spróbuj jeszcze raz albo z innej przeglądarki.");
+};
+$("#importDataBtn").onclick=function(){
+  const input=$("#importDataFile");
+  if(input)input.click();
+};
+$("#importDataFile").addEventListener("change",function(e){
+  const file=e.target.files&&e.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(){
+    let obj=null;
+    try{obj=JSON.parse(String(reader.result||""));}catch(err){}
+    if(!obj||obj.app!=="jedna-rzecz"||!obj.data){
+      dataNote("To nie wygląda na kopię danych z „Jednej Rzeczy”. Nic nie zostało zmienione.");
+      return;
+    }
+    if(!window.confirm("Wczytanie kopii nadpisze dane zapisane teraz na tym urządzeniu. Kontynuować?")){
+      dataNote("Wczytywanie anulowane. Twoje obecne dane zostały bez zmian.");
+      return;
+    }
+    if(importDataObject(obj)){
+      dataNote("Kopia wczytana. Odświeżam aplikację…");
+      window.location.reload();
+    }else{
+      dataNote("Nie udało się wczytać kopii. Nic nie zostało zmienione.");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value="";
+});
+$("#exportIcsBtn").onclick=function(){
+  const events=allTermEvents();
+  if(!events.length){
+    dataNote("Nie masz jeszcze terminów z datą. Dodaj termin na pulpicie albo ustaw datę w przewodniku, a potem wróć tutaj.");
+    return;
+  }
+  const ok=downloadFile("jedna-rzecz-terminy.ics",buildIcs(events),"text/calendar;charset=utf-8");
+  dataNote(ok
+    ? "Plik kalendarza pobrany ("+events.length+" terminów). Otwórz go, a kalendarz telefonu doda terminy z alarmem dzień przed, a przy godzinie także godzinę przed."
+    : "Nie udało się pobrać pliku kalendarza w tej przeglądarce.");
+};
+$("#deleteAllBtn").onclick=function(){
+  if(!window.confirm("Usunąć wszystkie dane „Jednej Rzeczy” z tego urządzenia? Kolejka, lista, terminy, nagrody i ustawienia znikną. Tej operacji nie da się cofnąć."))return;
+  deleteAllData();
+  window.location.reload();
+};
+
+/* --- Start v11 --- */
+function initV11(willOnboard){
+  if(navigator.storage&&navigator.storage.persist){
+    try{
+      const p=navigator.storage.persist();
+      if(p&&p.catch)p.catch(function(){});
+    }catch(e){}
+  }
+  const now=Date.now();
+  const prev=store.get("jr11_lastSeen",null);
+  const returning=shouldShowReturn(prev,now)&&hasExistingData()&&!willOnboard;
+  touchLastSeen(now);
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="hidden")touchLastSeen(Date.now());
+  });
+  renderForgottenBar();
+  updateFocusResumeBtn();
+  if(returning){openReturn();return;}
+  if(willOnboard)return;
+  if(focusState&&!focusState.dismissed&&(focusState.status==="running"||focusState.status==="paused")){
+    if(focusState.status==="running"&&focusRemainingMs(now)<=0)finishFocus(false,now);
+    if(focusState.status==="done")renderFocusDone();
+    else renderFocusRun();
+    return;
+  }
+  if(focusState&&!focusState.dismissed&&focusState.status==="done"&&!focusState.markedDone){
+    renderFocusDone();
+    return;
+  }
+  if(forgottenTimerItem(now))openForgottenTimer();
+}
 
 /* ---------- Start ---------- */
 applyProfileUI();
@@ -3053,7 +4393,9 @@ setTimer();
 applyMode(appMode,false);
 showSection(appMode==="simple"?"lista":"pulpit");
 renderHints();
-if(shouldShowOnboarding())openOnboarding(false);
+const willOnboard=shouldShowOnboarding();
+initV11(willOnboard);
+if(willOnboard)openOnboarding(false);
 </script>
 <script>
 /* ---------- v9.2: automatyczne aktualizacje PWA ----------
