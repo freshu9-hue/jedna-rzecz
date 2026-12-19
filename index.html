@@ -14,7 +14,6 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-
 <style>
   :root{color-scheme:light;--bg:#f6f3ec;--card:#fffdf8;--ink:#20242b;--muted:#68707d;--accent:#315c4d;--accent2:#e8b44a;--soft:#e9efe9;--line:#ddd6c8;--danger:#9a4a3a;--btn-bg:#fff;--input-bg:#fff;--track:#eee7d8;--on-accent:#fff}
   body[data-theme="fantasy"]{color-scheme:dark;--bg:#171310;--card:#241c14;--ink:#f3e9d2;--muted:#cdbb98;--accent:#e0aa3e;--accent2:#ffdf8a;--soft:#3a2c18;--line:#6b543a;--danger:#ffab91;--btn-bg:#2e2418;--input-bg:#1f1811;--track:#3a2c18;--on-accent:#1a1200}
@@ -167,11 +166,61 @@
   .attention-actions{display:flex;gap:8px;flex-wrap:wrap}
   .attention-msg{background:var(--soft);color:var(--ink);border-radius:12px;padding:10px 12px;line-height:1.45;font-weight:600}
 
+
+  /* v9: onboarding, wskazówki, prawdziwe nagrody */
+  .onboarding{position:fixed;inset:0;z-index:100;background:var(--bg);overflow-y:auto;padding:24px 16px 40px}
+  .onboarding-inner{max-width:560px;margin:0 auto}
+  .onboard-card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:26px 22px;box-shadow:0 18px 44px rgba(32,36,43,.14);margin-top:18px}
+  body[data-theme="fantasy"] .onboard-card{border:2px solid var(--line)}
+  body[data-theme="scifi"] .onboard-card{border-radius:12px}
+  .onboard-dots{display:flex;gap:8px;justify-content:center;margin:16px 0 4px}
+  .onboard-dots span{width:34px;height:8px;border-radius:999px;background:var(--track)}
+  .onboard-dots span.on{background:var(--accent)}
+  .onboard-card h2{font-size:32px;line-height:1.15;margin:10px 0 12px}
+  .onboard-card .lead{margin-bottom:14px}
+  .onboard-points{display:grid;gap:10px;margin:16px 0}
+  .onboard-point{background:var(--soft);border-radius:16px;padding:14px 16px;line-height:1.5;font-weight:600}
+  .theme-pick{display:grid;gap:12px;margin:16px 0}
+  .theme-pick button{text-align:left;border-radius:18px;padding:18px;font-size:19px;font-weight:800;min-height:72px}
+  .theme-pick button small{display:block;font-size:15px;font-weight:600;color:var(--muted);margin-top:4px}
+  .theme-pick button.active{border:2px solid var(--accent);background:var(--soft);color:var(--accent)}
+  .hint-bar{max-width:980px;margin:12px auto 0;background:var(--soft);border:1px solid var(--accent);border-radius:20px;padding:16px 18px;display:flex;gap:12px;align-items:center}
+  .hint-bar .grow{flex:1;line-height:1.5}
+  .hint-bar strong{display:block;font-size:18px;margin-bottom:2px}
+  .hint-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .reward-grid{display:grid;gap:10px;margin:14px 0}
+  .reward-item{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--btn-bg)}
+  .reward-item .grow{flex:1;font-weight:700;line-height:1.4}
+  .reward-tier{flex:0 0 auto;background:var(--soft);color:var(--accent);border-radius:999px;padding:5px 10px;font-weight:800;font-size:13px}
+  .reward-tier.big{background:var(--accent);color:var(--on-accent)}
+  .reward-pick{display:grid;gap:10px;margin:14px 0;text-align:left}
+  .reward-pick button{text-align:left;border-radius:16px;padding:16px;font-size:18px;font-weight:800;width:100%}
+  .reward-pick button.suggested{border:2px solid var(--accent);background:var(--soft)}
+  .reward-claimed{font-size:24px;font-weight:900;color:var(--accent);line-height:1.35;margin:14px 0;animation:rewardpop .7s ease}
+  @keyframes rewardpop{0%{transform:scale(.75);opacity:0}55%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+  .reward-history{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px;text-align:left}
+  .reward-history li{display:flex;gap:10px;align-items:center;line-height:1.45}
+  .reward-history .grow{flex:1}
+  select{width:100%;border:1px solid var(--line);border-radius:16px;padding:14px;font:inherit;font-size:17px;background:var(--input-bg);color:var(--ink)}
+  .quest-reward{background:var(--soft);color:var(--ink);border-radius:14px;padding:12px 14px;font-weight:800;line-height:1.45;margin:12px 0}
+  @media(max-width:560px){.hint-bar{align-items:flex-start;flex-direction:column}.onboard-card h2{font-size:28px}}
+
 </style>
 </head>
 <body>
 <main>
-  <div class="kicker hide-in-quest" id="kicker">Jedna Rzecz · prototyp v8 · pulpit</div>
+
+  <div class="onboarding hidden" id="onboarding" role="dialog" aria-modal="true" aria-labelledby="onboardTitle">
+    <div class="onboarding-inner">
+      <div class="kicker">Jedna Rzecz · pierwsze uruchomienie</div>
+      <div class="onboard-dots" id="onboardDots" aria-hidden="true"><span></span><span></span><span></span></div>
+      <section class="onboard-card">
+        <p class="survey-progress" id="onboardProgress" aria-live="polite"></p>
+        <div id="onboardBody"></div>
+      </section>
+    </div>
+  </div>
+  <div class="kicker hide-in-quest" id="kicker">Jedna Rzecz · prototyp v9 · pulpit</div>
   <h1 class="hide-in-quest">Pomóż mi zacząć</h1>
   <p class="lead hide-in-quest">Powiedz, co odkładasz. Każde zadanie to jedno jasne polecenie i krótka checklista na jednym ekranie. Mniejsze kroki zobaczysz tylko, gdy sam o nie poprosisz. Bez poczucia winy.</p>
 
@@ -193,6 +242,7 @@
       <div id="dashEditList"></div>
       <button class="primary" id="dashEditDoneBtn">Gotowe</button>
     </div>
+    <div id="hintBar"></div>
     <div class="dash-grid" id="dashboardGrid"></div>
   </div>
 
@@ -207,6 +257,8 @@
       <button type="button" data-theme-choice="calm">🌿 Spokojny</button>
     </div>
     <p class="note">Poziom nigdy nie spada. Przerwa niczego nie zabiera — nie ma streaków ani kar.</p>
+    <button class="secondary" id="reopenOnboardingBtn" type="button">Zobacz wprowadzenie jeszcze raz</button>
+    <button class="secondary" id="openRewardsBtn" type="button">🎁 Moje nagrody</button>
   </section>
 
   <section class="card hide-in-quest" id="trainerCard" data-section="trener">
@@ -250,7 +302,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-11.3 2.7l-1.5.8A7.5 7.5 0 0 0 11 18.9V21h2v-2.1a7.5 7.5 0 0 0 5.8-3.9l-1.5-.8A6 6 0 0 1 18 11.5z"/></svg>
       </button>
       <div class="mic-label" id="micLabel">Naciśnij i powiedz zadanie</div>
-      <p class="status" id="micStatus" aria-live="polite">Możesz mówić tak, jak leci — bez szczegółów i bez ładnych zdań.</p>
+      <p class="status" id="micStatus" aria-live="polite">Powiedz zadanie własnymi słowami. Nie musisz układać szczegółów.</p>
     </div>
 
     <label for="taskInput">Albo wpisz tutaj</label>
@@ -264,10 +316,13 @@
 
     <label>Na ile masz siły?</label>
     <div class="chips" id="energy">
-      <button type="button" data-energy="low">Ledwo żyję</button>
-      <button type="button" data-energy="mid" class="active">Trochę mam</button>
-      <button type="button" data-energy="high">Działam</button>
+      <button type="button" data-energy="low">Bardzo mało energii</button>
+      <button type="button" data-energy="mid" class="active">Średnio</button>
+      <button type="button" data-energy="high">Mam energię</button>
     </div>
+    <label for="rewardSelect">Gram o nagrodę (opcjonalnie)</label>
+    <select id="rewardSelect" aria-label="Nagroda, o którą grasz w tym zadaniu"></select>
+    <p class="note">Wybierz prawdziwą, małą przyjemność na po zadaniu. Po ukończeniu odblokujesz ją na ekranie finałowym.</p>
     <button class="primary" id="startBtn">Zacznij quest teraz</button>
     <button class="secondary" id="addQueueBtn">Dodaj do kolejki questów</button>
     <p class="note" id="queueNote" aria-live="polite"></p>
@@ -294,21 +349,21 @@
   <section class="card hide-in-quest" id="supportCard" data-section="profil">
     <h2>Wsparcie projektu <span class="badge">dobrowolnie</span></h2>
     <p class="note">„Jedna Rzecz” jest darmowa i taka ma zostać — bez opłat, bez subskrypcji i bez mikrotransakcji. Chodzi o to, żeby mogła pomóc jak największej liczbie osób, niezależnie od portfela. Wszystkie funkcje są dostępne dla każdego tak samo.</p>
-    <p class="note">Jeśli aplikacja Ci pomaga i masz ochotę, możesz dobrowolnie wesprzeć jej rozwój. Bez presji, bez zobowiązań i bez wpływu na funkcje — wsparcie to tylko miły gest, nigdy warunek korzystania.</p>
+    <p class="note">Jeśli aplikacja Ci pomaga i masz ochotę, możesz dobrowolnie wesprzeć jej rozwój. Bez presji, bez zobowiązań i bez wpływu na funkcje — wsparcie jest dobrowolne i nigdy nie jest warunkiem korzystania.</p>
     <button class="secondary" id="supportBtn" type="button">Wesprzyj dobrowolnie</button>
     <p class="note hidden" id="supportNote" aria-live="polite"></p>
   </section>
 
   <section class="card hide-in-quest" id="guideCard" data-section="przewodnik">
     <h2>Twój przewodnik</h2>
-    <p class="note">Karty dopasowane do Twojego kontekstu życia, z podaną cyklicznością. To nie są powiadomienia — zaglądasz tu, kiedy chcesz, i jednym tapnięciem dodajesz kartę do kolejki questów.</p>
+    <p class="note">Karty dopasowane do Twojego kontekstu życia, z podaną cyklicznością. To nie są powiadomienia — zaglądasz tu, kiedy chcesz, i jednym przyciskiem dodajesz kartę do kolejki questów.</p>
     <p class="note" id="guideNote" aria-live="polite"></p>
     <div class="guide-grid" id="guideList"></div>
   </section>
 
   <section class="card hide-in-quest" id="libraryCard" data-section="przewodnik">
     <h2>Biblioteka przewodników</h2>
-    <p class="note">Gotowe zestawy niezależne od profilu. Każdy to jedno polecenie i checklista — dodaj do kolejki questów jednym tapnięciem.</p>
+    <p class="note">Gotowe zestawy niezależne od profilu. Każdy to jedno polecenie i checklista — dodaj do kolejki questów jednym przyciskiem.</p>
     <p class="note" id="libraryNote" aria-live="polite"></p>
     <div class="guide-grid" id="libraryList"></div>
   </section>
@@ -321,6 +376,7 @@
     <div class="agent" id="agentMsg"></div>
     <div class="step" id="stepText"></div>
     <div class="task" id="taskEcho"></div>
+    <div class="quest-reward hidden" id="questReward"></div>
     <div class="checklist" id="questChecklist"></div>
     <div class="small-steps hidden" id="smallStepsList"></div>
     <div class="chips" id="durations">
@@ -349,10 +405,32 @@
     <div class="levelup hidden" id="levelUpBanner">⭐ LEVEL UP! ⭐</div>
     <p class="xp-gain" id="xpGain"></p>
     <div class="agent" id="doneMsg"></div>
+    <div id="rewardClaim"></div>
     <p class="note" id="queueRemaining"></p>
     <button class="primary" id="nextQuestBtn">Następny quest</button>
     <button class="secondary" id="addNewBtn">Dodaj nowe zadanie</button>
     <button class="ghost" id="endTodayBtn">Koniec na dziś</button>
+  </section>
+
+
+  <section class="card hide-in-quest" id="rewardsCard" data-section="nagrody">
+    <h2>🎁 Moje nagrody</h2>
+    <p class="note">Prawdziwe, małe przyjemności, które sam wybierasz. Po ukończeniu zadania aplikacja odblokowuje jedną z nich — nagrodę realizujesz w prawdziwym życiu. Za poziom i etap trenera wybieraj większe nagrody. Nagród nikt nie cofa.</p>
+    <div id="pendingRewards"></div>
+    <div class="reward-grid" id="rewardList"></div>
+    <label for="rewardInput">Dodaj własną nagrodę</label>
+    <input type="text" id="rewardInput" placeholder="np. batonik, kawa na mieście, 20 minut gry…">
+    <label>Rodzaj nagrody</label>
+    <div class="chips" id="rewardTierChoices">
+      <button type="button" data-reward-tier="small" class="active">Mała — za zadanie</button>
+      <button type="button" data-reward-tier="big">Większa — za poziom / trenera</button>
+    </div>
+    <button class="primary" id="addRewardBtn" type="button">Dodaj nagrodę</button>
+    <button class="ghost hidden" id="cancelRewardEditBtn" type="button">Anuluj edycję</button>
+    <p class="note" id="rewardNote" aria-live="polite"></p>
+    <h2 style="margin-top:22px">Odebrane nagrody</h2>
+    <ul class="reward-history" id="rewardHistory"></ul>
+    <button class="secondary" id="rewardsBackBtn" type="button">Wróć na pulpit</button>
   </section>
 
   <section class="card hide-in-quest" id="routinesCard" data-section="questy">
@@ -375,7 +453,7 @@
     <div class="saved" id="savedList"></div>
   </section>
 
-  <p class="note hide-in-quest"><strong>Zasada produktu:</strong> aplikacja jest darmowa — bez opłat, bez subskrypcji i bez mikrotransakcji, żeby mogła pomóc jak największej liczbie osób. Jeśli ktoś chce, może dobrowolnie wesprzeć jej rozwój (zakładka Profil). To klikalny prototyp v8 — działa offline w jednym pliku, a mikrofon wymaga HTTPS (albo localhost) i Twojej zgody.</p>
+  <p class="note hide-in-quest"><strong>Zasada produktu:</strong> aplikacja jest darmowa — bez opłat, bez subskrypcji i bez mikrotransakcji, żeby mogła pomóc jak największej liczbie osób. Jeśli ktoś chce, może dobrowolnie wesprzeć jej rozwój (zakładka Profil). To klikalny prototyp v9 — działa offline w jednym pliku, a mikrofon wymaga HTTPS (albo localhost) i Twojej zgody.</p>
 
   <nav class="bottom-nav hide-in-quest" id="bottomNav" aria-label="Główna nawigacja">
     <button type="button" data-nav="pulpit">🏠<br>Pulpit</button>
@@ -465,7 +543,7 @@ function renderSurvey(){
   $("#survey").innerHTML='<p class="q">'+item.q+'</p><div class="survey-options">'+options+"</div>";
   $("#surveyBackBtn").disabled=surveyIndex===0;
   $("#surveyNextBtn").disabled=!draft[item.key];
-  $("#surveyNextBtn").textContent=surveyIndex===QUESTIONS.length-1?"Zapisz i działamy":"Dalej →";
+  $("#surveyNextBtn").textContent=surveyIndex===QUESTIONS.length-1?"Zapisz":"Dalej →";
 }
 function finishSurvey(){
   clearTimeout(surveyTimer);
@@ -533,7 +611,7 @@ const TONE={
         questDone:"Quest zrobiony — masz to z głowy. Nic tu po Tobie nie zostaje do rozliczania.",
         trainerStart:"Trener: etap po etapie. Pierwszy jest celowo lekki i czeka w kolejce.",
         trainerNext:"Trener: etap zaliczony. Następny czeka w kolejce, kiedy będziesz gotowy — bez pośpiechu.",
-        trainerAll:"Trener: cały łańcuch ukończony. To już nawyk, nie jednorazowy zryw.",
+        trainerAll:"Trener: cały łańcuch ukończony. To już nawyk, a nie jednorazowy wysiłek.",
         trainerResign:"Trener: cel odłożony bez kary. Możesz wrócić do niego albo wybrać inny."},
   direct:{start:"Jedno polecenie, jedna checklista. Odhaczaj i zamykaj temat.",
         smaller:"Rozbite. Tylko podświetlony krok, potem następny.",
@@ -546,25 +624,25 @@ const TONE={
         trainerNext:"Trener: etap zrobiony, następny odblokowany w kolejce. Jedna rzecz naraz.",
         trainerAll:"Trener: łańcuch ukończony. Wybierz nowy cel albo utrzymuj ten.",
         trainerResign:"Trener: cel usunięty. Zero kary, zero rozliczania."},
-  humor:{start:"Mózg mówi „później”? Klasyk. Na ekranie jest tylko jedna sprawa — reszta świata może poczekać.",
+  humor:{start:"Na ekranie jest tylko jedna sprawa. Reszta może poczekać, aż ją zamkniesz.",
         smaller:"Rozbite na mniejsze kawałki. Nadal dorosłe, tylko łatwiej zacząć.",
-        done:"Zrobione. Prokrastynacja właśnie przegrała rundę.",
+        done:"Zrobione. Kolejny krok jest już na ekranie.",
         timerEnd:"Czas minął, a sprawa ruszyła. Dokańczasz czy zasłużona przerwa?",
-        later:"Odkładamy. Zadanie nie ucieknie — niestety sprawdzone empirycznie.",
-        saved:"Zapisane. Będzie lekko, z humorem i bez moralizowania.",
-        questDone:"Quest zrobiony — masz to z głowy! Prokrastynacja nie ma tu już nic do szukania.",
-        trainerStart:"Trener: nowy cel, nowa przygoda. Etap 1 jest lekki, ale konkretny.",
-        trainerNext:"Trener: etap pokonany! Następny już czeka w kolejce.",
-        trainerAll:"Trener: cały łańcuch pokonany! Legenda rośnie w siłę.",
-        trainerResign:"Trener: cel porzucony bez kary. Bohaterowie też zmieniają questy."}
+        later:"Odkładamy. Zadanie poczeka w kolejce, bez zaległości na czerwono.",
+        saved:"Zapisane. Komunikaty będą krótkie, z lekkim humorem i bez moralizowania.",
+        questDone:"Quest zrobiony — masz to z głowy. Kolejny albo koniec na dziś, Ty decydujesz.",
+        trainerStart:"Trener: cel ustawiony. Etap 1 jest lekki, ale konkretny i czeka w kolejce.",
+        trainerNext:"Trener: etap zrobiony. Następny czeka w kolejce.",
+        trainerAll:"Trener: cały łańcuch ukończony. Wybierz nowy cel albo utrzymuj ten.",
+        trainerResign:"Trener: cel usunięty bez kary. Możesz wybrać inny w każdej chwili."}
 };
 function tone(){return TONE[(profile&&profile.tone)||"calm"];}
 function blockerNote(){
   if(!profile)return "";
   return {phone:" Timer włączony — telefon może poczekać te kilka minut.",
-          perfection:" Wersja brzydka też się liczy — poprawki są opcjonalne.",
+          perfection:" Wystarczy wersja robocza — poprawki są opcjonalne.",
           overwhelm:" Liczy się tylko ta jedna sprawa.",
-          noenergy:" Odhacz tyle, ile dasz radę — to wystarczy."}[profile.blocker]||"";
+          noenergy:" Odhacz tyle, ile możesz — reszta może poczekać."}[profile.blocker]||"";
 }
 function agentSay(kind){
   const el=$("#agentMsg"); if(el)el.textContent=tone()[kind]+(kind==="start"?blockerNote():"");
@@ -605,7 +683,7 @@ const TEMPLATES=[
   checklist:["Ciśnienie w oponach sprawdzone","Poziom oleju i płynów w normie","Płyn do spryskiwaczy uzupełniony","Terminy przeglądu i OC znane i zapisane"],
   small:["Sprawdź ciśnienie w oponach i dopompuj do wartości z naklejki","Sprawdź olej i płyn chłodniczy na zimnym silniku","Uzupełnij płyn do spryskiwaczy","Zapisz daty przeglądu i OC w kalendarzu"]},
  {re:/rachun|finanse|budzet|oplata|przelew/,
-  command:"Ogarnij rachunki i płatności, żeby nic nie wisiało nad głową.",
+  command:"Załatw rachunki i płatności, żeby żaden termin nie wisiał nad głową.",
   checklist:["Wszystkie rachunki z tego miesiąca zebrane","Kwoty i terminy sprawdzone","Płatności wykonane albo zaplanowane","Potwierdzenia zapisane"],
   small:["Zbierz rachunki z maila i skrzynki w jedno miejsce","Spisz kwoty i terminy płatności","Wykonaj przelewy, zaczynając od najpilniejszego","Zapisz potwierdzenia w jednym folderze"]},
  {re:/papier|dokument|urzad|formularz|wniosek/,
@@ -642,6 +720,219 @@ function questFromPlan(task,plan,extra){
     mode:(profile&&profile.stepSize==="tiny")?"steps":"checklist",done:false};
   return Object.assign(q,extra||{});
 }
+
+
+/* ---------- v9: prawdziwe nagrody ---------- */
+const DEFAULT_REWARDS=[
+ {id:"r-batonik",label:"Batonik",tier:"small"},
+ {id:"r-kawa",label:"Kawa albo herbata",tier:"small"},
+ {id:"r-gra15",label:"15 minut gry",tier:"small"},
+ {id:"r-muzyka",label:"Ulubiona muzyka",tier:"small"},
+ {id:"r-spacer",label:"Krótki spacer",tier:"small"},
+ {id:"r-telefon",label:"Telefon bez wyrzutów przez 10 minut",tier:"small"},
+ {id:"r-serial",label:"Odcinek serialu",tier:"big"},
+ {id:"r-kapiel",label:"Kąpiel",tier:"big"},
+ {id:"r-kawa-miasto",label:"Kawa na mieście",tier:"big"}
+];
+let rewardState=store.get("jr9_rewards",null);
+if(!rewardState||!Array.isArray(rewardState.items)){
+  rewardState={items:DEFAULT_REWARDS.slice(),history:[],pending:[]};
+}
+if(!Array.isArray(rewardState.history))rewardState.history=[];
+if(!Array.isArray(rewardState.pending))rewardState.pending=[];
+let selectedRewardId=store.get("jr9_selectedReward","");
+let rewardTierDraft="small", editingRewardId=null;
+let activeRewardClaim=null; // {claimId,reason,big,preselectedId,claimed}
+function saveRewards(){store.set("jr9_rewards",rewardState);}
+function rewardById(id){return rewardState.items.find(function(r){return r.id===id;})||null;}
+function rewardTierLabel(tier){return tier==="big"?"większa":"mała";}
+function claimReward(reward,reason,pendingId){
+  if(!reward)return null;
+  const entry={id:Date.now()+Math.floor(Math.random()*100000),rewardId:reward.id,label:reward.label,
+    tier:reward.tier,reason:reason||"quest",date:new Date().toISOString()};
+  rewardState.history.unshift(entry);
+  if(pendingId)rewardState.pending=rewardState.pending.filter(function(p){return p.id!==pendingId;});
+  saveRewards(); renderRewards(); renderDashboardSafe();
+  return entry;
+}
+function deferReward(reason,big){
+  const pending={id:Date.now()+Math.floor(Math.random()*100000),reason:reason||"quest",big:!!big,date:new Date().toISOString()};
+  rewardState.pending.unshift(pending); saveRewards(); renderRewards(); renderDashboardSafe();
+  return pending;
+}
+function rewardClaimHtml(claim){
+  if(!claim)return "";
+  if(claim.claimedLabel){
+    return '<div class="reward-claimed">🎁 Nagroda odblokowana: '+escapeHtml(claim.claimedLabel)+'</div>'+
+      '<p class="note">To prawdziwa nagroda, nie punkty. Zrealizuj ją teraz albo zaplanuj na najbliższą przerwę.</p>';
+  }
+  if(claim.deferred){
+    return '<div class="reward-claimed">Nagroda czeka w „Moich nagrodach”.</div>'+
+      '<p class="note">Odbierzesz ją, kiedy chcesz. Nic nie przepada.</p>';
+  }
+  const sorted=rewardState.items.slice().sort(function(a,b){
+    if(claim.preselectedId){
+      if(a.id===claim.preselectedId)return -1;
+      if(b.id===claim.preselectedId)return 1;
+    }
+    if(claim.big&&a.tier!==b.tier)return a.tier==="big"?-1:1;
+    return 0;
+  });
+  const heading=claim.reason==="level"?"Poziom wyżej — wybierz większą nagrodę"
+    :(claim.reason==="trainer"?"Etap trenera zrobiony — wybierz większą nagrodę":"Odbierz nagrodę");
+  return '<h3 style="margin-top:18px">'+heading+'</h3>'+
+    '<p class="note">XP to tylko zapis postępu. Nagroda ma być prawdziwa i przyjemna tu i teraz.</p>'+
+    '<div class="reward-pick">'+sorted.map(function(r){
+      const suggested=claim.preselectedId===r.id||(claim.big&&r.tier==="big");
+      return '<button type="button" class="'+(suggested?"suggested":"")+'" data-claim-reward="'+escapeHtml(r.id)+'">🎁 '+escapeHtml(r.label)+
+        ' <span class="reward-tier'+(r.tier==="big"?" big":"")+'">'+rewardTierLabel(r.tier)+'</span>'+
+        (claim.preselectedId===r.id?' <span class="muted">· grałeś o to</span>':"")+'</button>';
+    }).join("")+'</div>'+
+    '<button type="button" class="ghost" data-claim-later="1">Odbiorę później</button>';
+}
+function renderRewardClaim(){
+  const el=$("#rewardClaim"); if(el)el.innerHTML=rewardClaimHtml(activeRewardClaim);
+}
+function startRewardClaim(reason,big,preselectedId){
+  activeRewardClaim={claimId:Date.now()+Math.floor(Math.random()*100000),reason:reason,big:!!big,
+    preselectedId:preselectedId||"",claimedLabel:"",deferred:false};
+  renderRewardClaim();
+}
+function renderRewards(){
+  const list=$("#rewardList"); if(!list)return;
+  list.innerHTML=rewardState.items.length?rewardState.items.map(function(r){
+    return '<div class="reward-item"><span class="grow">'+escapeHtml(r.label)+'</span>'+
+      '<span class="reward-tier'+(r.tier==="big"?" big":"")+'">'+rewardTierLabel(r.tier)+'</span>'+
+      '<button type="button" class="mini-btn" data-reward-edit="'+escapeHtml(r.id)+'">Edytuj</button>'+
+      '<button type="button" class="mini-btn" data-reward-delete="'+escapeHtml(r.id)+'" aria-label="Usuń nagrodę">✕</button></div>';
+  }).join(""):'<p class="note">Brak nagród. Dodaj pierwszą poniżej — małą, konkretną i naprawdę przyjemną.</p>';
+  const pending=$("#pendingRewards");
+  pending.innerHTML=rewardState.pending.length
+    ? '<h3>Czekające nagrody</h3><div class="reward-pick">'+rewardState.pending.map(function(p){
+        return '<button type="button" data-pending-claim="'+p.id+'">🎁 Odbierz nagrodę '+(p.big?"większą ":"")+
+          '<span class="muted">('+(p.reason==="level"?"za poziom":(p.reason==="trainer"?"za etap trenera":"za zadanie"))+')</span></button>';
+      }).join("")+'</div><div id="pendingRewardPick"></div>'
+    : "";
+  const hist=$("#rewardHistory");
+  hist.innerHTML=rewardState.history.length?rewardState.history.slice(0,20).map(function(h){
+    const d=new Date(h.date);
+    const date=isNaN(d)?"":d.toLocaleDateString("pl-PL");
+    return '<li><span aria-hidden="true">🎁</span><span class="grow"><strong>'+escapeHtml(h.label)+'</strong></span><span class="muted">'+date+'</span></li>';
+  }).join(""):'<li class="muted">Jeszcze nic tu nie ma. Pierwsza nagroda czeka po pierwszym ukończonym zadaniu.</li>';
+  const select=$("#rewardSelect");
+  if(select){
+    const current=selectedRewardId;
+    select.innerHTML='<option value="">Bez nagrody tym razem</option>'+rewardState.items.map(function(r){
+      return '<option value="'+escapeHtml(r.id)+'">'+escapeHtml(r.label)+' ('+rewardTierLabel(r.tier)+')</option>';
+    }).join("");
+    select.value=rewardById(current)?current:"";
+    selectedRewardId=select.value;
+  }
+}
+function addReward(label,tier){
+  label=(label||"").trim(); if(!label)return null;
+  const reward={id:"r-"+Date.now()+"-"+Math.floor(Math.random()*100000),label:label,tier:tier==="big"?"big":"small"};
+  rewardState.items.push(reward); saveRewards(); renderRewards(); renderDashboardSafe();
+  return reward;
+}
+function updateReward(id,label,tier){
+  const r=rewardById(id); label=(label||"").trim();
+  if(!r||!label)return null;
+  r.label=label; r.tier=tier==="big"?"big":"small";
+  saveRewards(); renderRewards(); renderDashboardSafe();
+  return r;
+}
+function deleteReward(id){
+  rewardState.items=rewardState.items.filter(function(r){return r.id!==id;});
+  if(selectedRewardId===id){selectedRewardId="";store.set("jr9_selectedReward","");}
+  saveRewards(); renderRewards(); renderDashboardSafe();
+}
+$("#rewardTierChoices").addEventListener("click",function(e){
+  const b=e.target.closest("[data-reward-tier]"); if(!b)return;
+  rewardTierDraft=b.dataset.rewardTier;
+  $$("#rewardTierChoices [data-reward-tier]").forEach(function(x){x.classList.toggle("active",x===b);});
+});
+$("#addRewardBtn").onclick=function(){
+  const label=$("#rewardInput").value.trim();
+  if(!label){$("#rewardNote").textContent="Wpisz nazwę nagrody, np. „batonik” albo „15 minut gry”.";$("#rewardInput").focus();return;}
+  if(editingRewardId){
+    updateReward(editingRewardId,label,rewardTierDraft);
+    $("#rewardNote").textContent="Nagroda zaktualizowana: "+label+".";
+    editingRewardId=null; $("#addRewardBtn").textContent="Dodaj nagrodę";
+    $("#cancelRewardEditBtn").classList.add("hidden");
+  }else{
+    addReward(label,rewardTierDraft);
+    $("#rewardNote").textContent="Dodano nagrodę: "+label+". Pojawi się po ukończeniu zadania.";
+  }
+  $("#rewardInput").value="";
+};
+$("#cancelRewardEditBtn").onclick=function(){
+  editingRewardId=null; $("#rewardInput").value="";
+  $("#addRewardBtn").textContent="Dodaj nagrodę";
+  $("#cancelRewardEditBtn").classList.add("hidden");
+};
+$("#rewardList").addEventListener("click",function(e){
+  const edit=e.target.closest("[data-reward-edit]");
+  const del=e.target.closest("[data-reward-delete]");
+  if(edit){
+    const r=rewardById(edit.dataset.rewardEdit); if(!r)return;
+    editingRewardId=r.id; rewardTierDraft=r.tier;
+    $("#rewardInput").value=r.label; $("#rewardInput").focus();
+    $$("#rewardTierChoices [data-reward-tier]").forEach(function(x){x.classList.toggle("active",x.dataset.rewardTier===r.tier);});
+    $("#addRewardBtn").textContent="Zapisz zmiany";
+    $("#cancelRewardEditBtn").classList.remove("hidden");
+  }
+  if(del){
+    const r=rewardById(del.dataset.rewardDelete);
+    deleteReward(del.dataset.rewardDelete);
+    $("#rewardNote").textContent=r?"Usunięto nagrodę: "+r.label+".":"Nagroda usunięta.";
+  }
+});
+$("#pendingRewards").addEventListener("click",function(e){
+  const open=e.target.closest("[data-pending-claim]");
+  const pick=e.target.closest("[data-pending-pick]");
+  if(open){
+    const p=rewardState.pending.find(function(x){return x.id===+open.dataset.pendingClaim;});
+    if(!p)return;
+    const sorted=rewardState.items.slice().sort(function(a,b){
+      return p.big&&a.tier!==b.tier?(a.tier==="big"?-1:1):0;
+    });
+    $("#pendingRewardPick").innerHTML='<div class="reward-pick">'+sorted.map(function(r){
+      return '<button type="button" data-pending-pick="'+escapeHtml(r.id)+'" data-pending-id="'+p.id+'">🎁 '+escapeHtml(r.label)+
+        ' <span class="reward-tier'+(r.tier==="big"?" big":"")+'">'+rewardTierLabel(r.tier)+'</span></button>';
+    }).join("")+'</div>';
+  }
+  if(pick){
+    const reward=rewardById(pick.dataset.pendingPick);
+    const pending=rewardState.pending.find(function(x){return x.id===+pick.dataset.pendingId;});
+    if(reward&&pending){
+      claimReward(reward,pending.reason,pending.id);
+      $("#rewardNote").textContent="Nagroda odblokowana: "+reward.label+". Zrealizuj ją teraz albo zaplanuj na najbliższą przerwę.";
+    }
+  }
+});
+$("#rewardSelect").addEventListener("change",function(e){
+  selectedRewardId=e.target.value; store.set("jr9_selectedReward",selectedRewardId);
+});
+$("#rewardClaim").addEventListener("click",function(e){
+  if(!activeRewardClaim||activeRewardClaim.claimedLabel||activeRewardClaim.deferred)return;
+  const pick=e.target.closest("[data-claim-reward]");
+  const later=e.target.closest("[data-claim-later]");
+  if(pick){
+    const reward=rewardById(pick.dataset.claimReward); if(!reward)return;
+    claimReward(reward,activeRewardClaim.reason);
+    activeRewardClaim.claimedLabel=reward.label;
+    renderRewardClaim();
+    if(navigator.vibrate)navigator.vibrate([60,40,120]);
+  }
+  if(later){
+    deferReward(activeRewardClaim.reason,activeRewardClaim.big);
+    activeRewardClaim.deferred=true;
+    renderRewardClaim();
+  }
+});
+$("#openRewardsBtn").onclick=function(){showSection("nagrody");};
+$("#rewardsBackBtn").onclick=function(){showSection("pulpit");};
 
 /* ---------- Osobisty trener: łańcuch questów dla nowego celu ---------- */
 const GOAL_CHAINS={
@@ -807,7 +1098,8 @@ function saveQueue(){
 function saveCurrent(){ saveQueue(); }
 function makeQuest(task){
   task=(task||"").trim()||"Zadanie, które odkładam";
-  return questFromPlan(task,planFor(task));
+  const reward=rewardById(selectedRewardId);
+  return questFromPlan(task,planFor(task),reward?{rewardId:reward.id,rewardLabel:reward.label}:{});
 }
 function checklistDoneCount(q){return q.checklist.filter(function(i){return i.done;}).length;}
 function showStep(){
@@ -877,10 +1169,13 @@ function startQuest(quest){
   current=quest;
   questXpEarned=0; questStartLevel=levelOf(character.xp);
   $("#questXp").textContent="";
+  const rewardLabel=quest.rewardLabel||(rewardById(quest.rewardId)||{}).label||"";
+  $("#questReward").textContent=rewardLabel?"🎁 Gram o: "+rewardLabel:"";
+  $("#questReward").classList.toggle("hidden",!rewardLabel);
   $("#doneCard").classList.add("hidden");
   $("#stepCard").classList.remove("hidden");
   enterQuestMode();
-  $("#feedback").textContent=energy==="low"?"Tryb niskiej energii: odhacz tyle, ile dasz radę — reszta może poczekać.":"";
+  $("#feedback").textContent=energy==="low"?"Tryb niskiej energii: odhacz tyle, ile możesz — reszta może poczekać.":"";
   agentSay("start"); showStep(); setTimer(); saveQueue();
 }
 function completeQuest(skipped){
@@ -922,6 +1217,12 @@ function completeQuest(skipped){
     : "W kolejce zostało questów: "+left+". Możesz od razu wziąć następny albo skończyć na dziś.";
   $("#nextQuestBtn").classList.toggle("hidden",left===0);
   if(left>0)$("#nextQuestBtn").textContent=words().next+" (zostało: "+left+")";
+  if(skipped&&finished.mode!=="steps"){
+    activeRewardClaim=null; renderRewardClaim();
+  }else{
+    startRewardClaim(leveled?"level":(finished.trainer?"trainer":"quest"),
+      leveled||!!finished.trainer, finished.rewardId||"");
+  }
   renderQueue();
   if(navigator.vibrate)navigator.vibrate([80,50,80]);
 }
@@ -1194,7 +1495,7 @@ const PERSONAL_GUIDES=[
   small:["Sprawdź, kiedy była ostatnia dawka","Kup i zastosuj preparat","Zapisz datę następnej dawki"]},
  {id:"work-shifts",cat:"Praca",when:"shiftWork",cycle:"co tydzień",title:"Grafik zmian na tydzień",
   command:"Przejrzyj grafik zmian i zaplanuj sen oraz dojazdy.",
-  checklist:["Grafik na tydzień wpisany w kalendarz","Sen po nocnych zmianach zaplanowany","Dojazdy i posiłki na zmiany ogarnięte"],
+  checklist:["Grafik na tydzień wpisany w kalendarz","Sen po nocnych zmianach zaplanowany","Dojazdy i posiłki na zmiany zaplanowane"],
   small:["Wpisz zmiany w kalendarz","Zablokuj godziny snu po nocnych zmianach","Przygotuj jedzenie na najbliższą zmianę"]},
  {id:"work-review",cat:"Praca",when:"officeRemote",cycle:"co tydzień",title:"Przegląd tygodnia pracy",
   command:"Przejrzyj tydzień pracy: terminy, zaległości, priorytety.",
@@ -1202,8 +1503,8 @@ const PERSONAL_GUIDES=[
   small:["Przejrzyj kalendarz i skrzynkę","Spisz zaległości w jednym miejscu","Wybierz trzy najważniejsze zadania na tydzień"]},
  {id:"work-desk",cat:"Praca",when:"officeRemote",cycle:"co miesiąc",title:"Stanowisko pracy",
   command:"Sprawdź stanowisko pracy: sprzęt, krzesło, kable, oświetlenie.",
-  checklist:["Krzesło i monitor ustawione wygodnie","Kable ogarnięte, nic nie wisi i nie przeszkadza","Sprzęt działa, aktualizacje zrobione"],
-  small:["Ustaw krzesło i wysokość monitora","Ogarń kable na biurku","Sprawdź sprzęt i zrób aktualizacje"]}
+  checklist:["Krzesło i monitor ustawione wygodnie","Kable uporządkowane i zabezpieczone","Sprzęt działa, aktualizacje zrobione"],
+  small:["Ustaw krzesło i wysokość monitora","Uporządkuj kable na biurku","Sprawdź sprzęt i zrób aktualizacje"]}
 ];
 
 /* ---------- v8: daty i przypomnienia w przewodniku ---------- */
@@ -1341,7 +1642,7 @@ const LIBRARY_GUIDES=[
   checklist:["Ciśnienie w oponach sprawdzone","Olej i płyny w normie","Płyn do spryskiwaczy uzupełniony","Terminy przeglądu i OC znane"],
   small:["Sprawdź ciśnienie w oponach","Sprawdź olej i płyny na zimnym silniku","Uzupełnij płyn do spryskiwaczy","Zapisz terminy przeglądu i OC"]},
  {id:"lib-money",cat:"Finanse",cycle:"co miesiąc",title:"Rachunki i finanse",
-  command:"Ogarnij rachunki i finanse za ten miesiąc.",
+  command:"Przejrzyj rachunki i finanse za ten miesiąc i zapłać to, co wymaga zapłaty.",
   checklist:["Rachunki zebrane, kwoty i terminy znane","Płatności wykonane albo zaplanowane","Saldo i większe wydatki przejrzane","Potwierdzenia zapisane"],
   small:["Zbierz rachunki z maila i skrzynki","Spisz kwoty i terminy","Wykonaj przelewy od najpilniejszego","Przejrzyj saldo i zapisz potwierdzenia"]},
  {id:"lib-doctor",cat:"Zdrowie",cycle:"kiedy trzeba",title:"Wizyta lekarska",
@@ -1379,7 +1680,7 @@ const ROUTINES={
   morning:{command:"Przygotuj się do dnia i wyjścia z domu.",
     checklist:["Leki / witaminy wzięte, jeśli bierzesz","Śniadanie i woda","Higiena poranna załatwiona","Torba i rzeczy na dziś przygotowane","Mieszkanie zabezpieczone przed wyjściem"]},
   evening:{command:"Zamknij dzień i przygotuj jutro.",
-    checklist:["Grafik i budzik na jutro sprawdzone","Ubranie i rzeczy na jutro przygotowane","Kuchnia ogarnięta na tyle, żeby rano działała","Higiena wieczorna załatwiona","Telefon podłączony do ładowania"]},
+    checklist:["Grafik i budzik na jutro sprawdzone","Ubranie i rzeczy na jutro przygotowane","Kuchnia przygotowana na rano","Higiena wieczorna załatwiona","Telefon podłączony do ładowania"]},
   home:{command:"10 minut porządkowania mieszkania.",
     checklist:["Śmieci zebrane i wyniesione","Naczynia w kuchni, zlew pusty albo zmywarka włączona","Rzeczy z podłogi odłożone na miejsca","Stół i blat wolne"]}
 };
@@ -1396,7 +1697,7 @@ function renderRoutine(){
   }).join("");
   $("#routineProgress").textContent=done.length===routine.checklist.length
     ? "Rutyna zrobiona. Jutro zaczynamy od zera, bez rozliczania."
-    : "Odhaczone dziś: "+done.length+" z "+routine.checklist.length+". Tyle, ile się da — to wystarczy.";
+    : "Odhaczone dziś: "+done.length+" z "+routine.checklist.length+". Odhacz tyle, ile możesz.";
 }
 $("#routines").addEventListener("click",function(e){
   const key=e.target.dataset.routine; if(!key)return;
@@ -1419,6 +1720,7 @@ let recognition=null, listening=false, baseText="";
 function micStatus(msg,warn){
   const el=$("#micStatus"); el.textContent=msg; el.classList.toggle("warn",!!warn);
   const d=$("#dashMicStatus"); if(d){d.textContent=msg;d.classList.toggle("warn",!!warn);}
+  const o=$("#onboardMicStatus"); if(o){o.textContent=msg;o.classList.toggle("warn",!!warn);}
 }
 if(!SR){
   micStatus("Ta przeglądarka nie wspiera rozpoznawania mowy. Spokojnie — wpisz zadanie poniżej, działa tak samo.",true);
@@ -1444,8 +1746,8 @@ function startRecognition(targetId){
   recognition.onstart=function(){
     clearTimeout(startTimeout);
     listening=true; $("#micBtn").classList.add("listening");
-    $("#micLabel").textContent="Słucham… mów śmiało";
-    micStatus("Mów tak, jak leci. Dotknij mikrofonu jeszcze raz, żeby skończyć.");
+    $("#micLabel").textContent="Słucham…";
+    micStatus("Mów własnymi słowami. Dotknij mikrofonu jeszcze raz, żeby skończyć.");
   };
   recognition.onresult=function(ev){
     let interim="",final="";
@@ -1473,7 +1775,7 @@ function startRecognition(targetId){
     listening=false; $("#micBtn").classList.remove("listening");
     $("#micLabel").textContent="Naciśnij i powiedz zadanie";
     if($("#"+voiceTargetId).value.trim()){
-      micStatus(voiceTargetId==="goalInput"?"Mam cel. Naciśnij „Ustaw cel z trenerem”.":"Mam to. Popraw tekst, jeśli trzeba, i zacznij albo dodaj do kolejki.");
+      micStatus(voiceTargetId==="goalInput"?"Mam cel. Naciśnij „Ustaw cel z trenerem”.":(voiceTargetId==="onboardTaskInput"?"Mam pierwsze zadanie. Możesz je poprawić i zacząć.":"Mam to. Popraw tekst, jeśli trzeba, i zacznij albo dodaj do kolejki."));
     }
   };
   try{recognition.start();}
@@ -1493,7 +1795,9 @@ function showSection(name){
   // karty warunkowe wewnątrz sekcji przywracamy według ich własnej logiki
   if(name==="profil"){applyProfileUI();renderLife();}
   if(name==="questy")renderQueue();
-  if(name==="pulpit")renderDashboard();
+  if(name==="pulpit"){renderDashboard();renderHints();}
+  if(name==="przewodnik")markHintSeen("guide");
+  if(name==="nagrody"){renderRewards();markHintSeen("rewards");}
   $$("#bottomNav [data-nav]").forEach(function(b){
     b.classList.toggle("active",b.dataset.nav===name);
   });
@@ -1556,15 +1860,16 @@ const WIDGETS=[
  {id:"guide",label:"Przewodnik: wymaga uwagi"},
  {id:"progress",label:"Postęp i poziom"},
  {id:"trainer",label:"Trener"},
+ {id:"rewards",label:"Moje nagrody"},
  {id:"routines",label:"Rutyny"}
 ];
 const DEFAULT_LAYOUT=[
- {id:"now",on:true},{id:"visits",on:true},{id:"guide",on:true},{id:"queue",on:true},{id:"quick",on:true},
+ {id:"now",on:true},{id:"rewards",on:true},{id:"visits",on:true},{id:"guide",on:true},{id:"queue",on:true},{id:"quick",on:true},
  {id:"progress",on:false},{id:"trainer",on:false},{id:"routines",on:false}
 ];
 const PRESETS={
-  minimal:["now","visits","guide","quick"],
-  game:["now","queue","progress","trainer","quick"],
+  minimal:["now","rewards","visits","guide","quick"],
+  game:["now","rewards","queue","progress","trainer","quick"],
   guide:["now","visits","guide","queue","routines"],
   default:null
 };
@@ -1578,13 +1883,17 @@ function normalizeLayout(raw){
   WIDGETS.forEach(function(w){ if(!seen[w.id])out.push({id:w.id,on:false}); });
   return out;
 }
-let layout=normalizeLayout(store.get("jr8_layout",null)||(function(){
-  const old=store.get("jr7_layout",null);
+let layout=normalizeLayout(store.get("jr9_layout",null)||(function(){
+  const old=store.get("jr8_layout",null)||store.get("jr7_layout",null);
   if(!Array.isArray(old))return DEFAULT_LAYOUT;
-  // migracja z v7: kafelek „Wymaga uwagi” włączamy, resztę układu zachowujemy
-  return old.map(function(item){return item&&item.id==="guide"?{id:"guide",on:true}:item;});
+  // migracja: zachowaj układ użytkownika, włącz przewodnik i nagrody, jeśli ich nie było
+  const migrated=old.map(function(item){return item&&item.id==="guide"?{id:"guide",on:true}:item;});
+  if(!migrated.some(function(item){return item&&item.id==="rewards";})){
+    migrated.splice(1,0,{id:"rewards",on:true});
+  }
+  return migrated;
 })());
-function saveLayout(){store.set("jr8_layout",layout);}
+function saveLayout(){store.set("jr9_layout",layout);}
 function widgetLabel(id){const w=WIDGETS.find(function(x){return x.id===id;});return w?w.label:id;}
 
 function widgetHtml(id){
@@ -1601,7 +1910,8 @@ function widgetHtml(id){
       '<p class="muted">Termin: '+visit.date+' ('+whenLabel(visit.date)+'). Kolejka jest pusta — możesz dodać przygotowanie.</p>'+
       '<button type="button" class="primary" data-dash="prep" data-id="'+visit.id+'">Dodaj przygotowanie do kolejki</button>';
     return '<h3>Teraz najważniejsze</h3><div class="big">Czysto. Nic nie wisi nad głową.</div>'+
-      '<p class="muted">Kolejka pusta i brak bliskich terminów. Dodaj zadanie głosem w kafelku „Szybkie dodanie”, kiedy coś się pojawi.</p>';
+      '<p class="muted">Kolejka pusta i brak bliskich terminów. Jedna główna akcja na teraz: dodaj pierwsze zadanie głosem albo tekstem.</p>'+
+      '<button type="button" class="primary" data-dash="go" data-section-go="questy">🎙 Dodaj zadanie</button>';
   }
   if(id==="visits"){
     const guideItems=datedGuideItems().map(function(it){
@@ -1649,9 +1959,9 @@ function widgetHtml(id){
   if(id==="guide"){
     const items=attentionItems();
     const msg=attentionMsg?'<p class="attention-msg">'+escapeHtml(attentionMsg)+'</p>':"";
-    if(!lifeProfile&&!items.length)return '<h3>Wymaga uwagi</h3>'+msg+'<p class="muted">Wypełnij krótki profil życia (np. czy masz samochód) i ustaw daty na kartach przewodnika, a pokażemy tu tylko sprawy, których termin jest w ciągu 14 dni albo minął.</p>'+
+    if(!lifeProfile&&!items.length)return '<h3>Wymaga uwagi</h3>'+msg+'<p class="muted">OC, przegląd, rachunki, recepta — ustaw daty w przewodniku, a przypomnimy Ci tutaj, gdy termin będzie w ciągu 14 dni albo minie. Najpierw wypełnij krótki profil życia, np. czy masz samochód.</p>'+
       '<button type="button" class="secondary" data-dash="go" data-section-go="profil">Uzupełnij profil</button>';
-    if(!items.length)return '<h3>Wymaga uwagi</h3>'+msg+'<p class="muted">Nic nie wymaga uwagi w najbliższych 14 dniach. Daty ustawisz na kartach w przewodniku — przypomnienia działają po otwarciu aplikacji.</p>'+
+    if(!items.length)return '<h3>Wymaga uwagi</h3>'+msg+'<p class="muted">Nic nie wymaga uwagi w najbliższych 14 dniach. OC, przegląd, rachunki — ustaw daty na kartach w przewodniku, a przypomnimy Ci tutaj. Przypomnienia działają po otwarciu aplikacji.</p>'+
       '<button type="button" class="secondary" data-dash="go" data-section-go="przewodnik">Otwórz przewodnik</button>';
     const shown=items.slice(0,4);
     return '<h3>Wymaga uwagi</h3>'+msg+'<ul>'+
@@ -1684,6 +1994,17 @@ function widgetHtml(id){
       '<div class="big">Etap '+(trainer.stageIndex+1)+' z '+chain.stages.length+'</div>'+
       '<p class="muted">'+escapeHtml(stage?stage.title:"")+'</p>'+
       '<button type="button" class="primary" data-dash="start-trainer">▶ Zacznij etap trenera</button>';
+  }
+  if(id==="rewards"){
+    const selected=rewardById(selectedRewardId);
+    const last=rewardState.history[0];
+    return '<h3>🎁 Moje nagrody</h3>'+
+      (rewardState.pending.length?'<div class="big">Czeka nagroda do odebrania: '+rewardState.pending.length+'</div>'
+        :'<div class="big">'+(selected?("Gram o: "+escapeHtml(selected.label)):"Wybierz nagrodę za następne zadanie")+'</div>')+
+      '<p class="muted">Prawdziwe przyjemności po zadaniu, nie tylko XP.'+
+      (last?' Ostatnio odebrana: '+escapeHtml(last.label)+'.':"")+'</p>'+
+      '<button type="button" class="primary" data-dash="go" data-section-go="nagrody">'+
+      (rewardState.pending.length?"Odbierz nagrodę":"Ustaw moje nagrody")+'</button>';
   }
   if(id==="routines"){
     return '<h3>Rutyny</h3><p class="muted">Jedno polecenie i checklista. Pominięty dzień niczego nie psuje.</p>'+
@@ -1721,6 +2042,7 @@ function renderDashEdit(){
 }
 function setDashEditing(on){
   dashEditing=on;
+  if(on)markHintSeen("edit");
   $("#dashEditPanel").classList.toggle("hidden",!on);
   $("#editDashBtn").setAttribute("aria-expanded",String(on));
   $("#editDashBtn").textContent=on?"✕ Zamknij edycję":"⚙ Dostosuj pulpit";
@@ -1773,7 +2095,7 @@ $("#dashboardGrid").addEventListener("click",function(e){
   }
   if(action==="add-visit"){
     const name=$("#visitName").value, date=$("#visitDate").value;
-    if(!name.trim()||!date){$("#visitNote").textContent="Wpisz nazwę i wybierz datę — tylko tyle trzeba.";return;}
+    if(!name.trim()||!date){$("#visitNote").textContent="Potrzebna jest nazwa i data.";return;}
     addAppointment(name,date);
   }
   if(action==="visit-mic")startRecognition("visitName");
@@ -1786,6 +2108,135 @@ $("#dashboardGrid").addEventListener("click",function(e){
     else{queue.push(quest);saveQueue();renderDashboard();}
   }
 });
+
+
+/* ---------- v9: jednorazowe wskazówki na pulpicie ---------- */
+let hintsSeen=store.get("jr9_hints",{});
+if(!hintsSeen||typeof hintsSeen!=="object"||Array.isArray(hintsSeen))hintsSeen={};
+function markHintSeen(key){
+  if(hintsSeen[key])return;
+  hintsSeen[key]=true; store.set("jr9_hints",hintsSeen); renderHints();
+}
+const HINTS=[
+ {key:"guide",title:"Przewodnik pilnuje terminów za Ciebie",
+  text:"OC, przegląd, rachunki, recepta — ustaw daty, a przypomnimy Ci na pulpicie, gdy termin się zbliży.",
+  action:"Otwórz przewodnik",section:"przewodnik"},
+ {key:"edit",title:"Pulpit możesz ułożyć pod siebie",
+  text:"Przycisk „Dostosuj pulpit” włącza i wyłącza kafelki oraz zmienia ich kolejność. Nic nie jest narzucone.",
+  action:"Dostosuj pulpit",edit:true},
+ {key:"rewards",title:"Nagrody mają być prawdziwe",
+  text:"Ustaw własne nagrody, np. batonik albo 15 minut gry. Po zadaniu odblokujesz jedną z nich.",
+  action:"Moje nagrody",section:"nagrody"}
+];
+function renderHints(){
+  const bar=$("#hintBar"); if(!bar)return;
+  const hint=HINTS.find(function(h){return !hintsSeen[h.key];});
+  if(!hint){bar.innerHTML="";return;}
+  bar.innerHTML='<div class="hint-bar"><div class="grow"><strong>'+escapeHtml(hint.title)+'</strong>'+escapeHtml(hint.text)+'</div>'+
+    '<div class="hint-actions"><button type="button" class="mini-btn" data-hint-open="'+hint.key+'">'+escapeHtml(hint.action)+'</button>'+
+    '<button type="button" class="mini-btn" data-hint-dismiss="'+hint.key+'" aria-label="Zamknij wskazówkę">✕</button></div></div>';
+}
+$("#hintBar").addEventListener("click",function(e){
+  const open=e.target.closest("[data-hint-open]");
+  const dismiss=e.target.closest("[data-hint-dismiss]");
+  if(dismiss){markHintSeen(dismiss.dataset.hintDismiss);return;}
+  if(!open)return;
+  const hint=HINTS.find(function(h){return h.key===open.dataset.hintOpen;});
+  if(!hint)return;
+  markHintSeen(hint.key);
+  if(hint.edit)setDashEditing(true);
+  else if(hint.section)showSection(hint.section);
+});
+
+/* ---------- v9: onboarding pierwszego uruchomienia ---------- */
+let onboardStep=0;
+function hasExistingData(){
+  const tasks=store.get("jr2_tasks",[]), appts=store.get("jr7_appointments",[]),
+    dates=store.get("jr8_guideDates",{});
+  return !!((Array.isArray(tasks)&&tasks.length)||store.get("jr2_profile",null)||
+    store.get("jr6_lifeProfile",null)||(Array.isArray(appts)&&appts.length)||
+    (dates&&typeof dates==="object"&&Object.keys(dates).length)||
+    (character&&character.xp>0));
+}
+function shouldShowOnboarding(){
+  if(store.get("jr9_onboarded",false))return false;
+  if(hasExistingData()){store.set("jr9_onboarded",true);return false;}
+  return true;
+}
+function finishOnboarding(){
+  store.set("jr9_onboarded",true);
+  $("#onboarding").classList.add("hidden");
+  document.body.classList.remove("quest-mode");
+}
+function renderOnboarding(){
+  const body=$("#onboardBody");
+  $$("#onboardDots span").forEach(function(d,i){d.classList.toggle("on",i<=onboardStep);});
+  $("#onboardProgress").textContent="Krok "+(onboardStep+1)+" z 3";
+  if(onboardStep===0){
+    body.innerHTML='<h2 id="onboardTitle">Jedna rzecz naraz</h2>'+
+      '<p class="lead">„Jedna Rzecz” pomaga zacząć i domknąć sprawy bez długiej listy zadań. Na pulpicie widzisz to, co najważniejsze, a zadanie robisz jako quest: jedno polecenie i krótka checklista. Zrobione znika i nie wraca.</p>'+
+      '<div class="onboard-points">'+
+      '<div class="onboard-point">🎙 Zadanie dodajesz głosem albo tekstem — bez spisywania szczegółów.</div>'+
+      '<div class="onboard-point">🧭 Przewodnik pilnuje terminów: OC, przegląd, rachunki, wizyty.</div>'+
+      '<div class="onboard-point">🎁 Po zadaniu odblokowujesz prawdziwą nagrodę, którą sam wybierzesz.</div></div>'+
+      '<button type="button" class="primary" data-onboard="next">Dalej: wybierz wygląd</button>'+
+      '<button type="button" class="ghost" data-onboard="skip">Pomiń wprowadzenie</button>';
+  }else if(onboardStep===1){
+    body.innerHTML='<h2 id="onboardTitle">Wybierz interfejs</h2>'+
+      '<p class="lead">Wygląd możesz zmienić w każdej chwili w Profilu. Wybierz ten, który najlepiej Ci pasuje.</p>'+
+      '<div class="theme-pick">'+
+      '<button type="button" data-onboard-theme="fantasy" class="'+(theme==="fantasy"?"active":"")+'">⚔ Fantasy RPG<small>Ciemny klimat questów, złoto i poziom postaci.</small></button>'+
+      '<button type="button" data-onboard-theme="scifi" class="'+(theme==="scifi"?"active":"")+'">🚀 Sci-Fi<small>Ciemny interfejs misji, neon i ranga.</small></button>'+
+      '<button type="button" data-onboard-theme="calm" class="'+(theme==="calm"?"active":"")+'">🌿 Spokojny<small>Jasny, prosty układ bez klimatów gry.</small></button></div>'+
+      '<button type="button" class="primary" data-onboard="next">Dalej: pierwsze zadanie</button>'+
+      '<div class="row"><button type="button" data-onboard="back">← Wstecz</button>'+
+      '<button type="button" data-onboard="skip">Pomiń</button></div>';
+  }else{
+    body.innerHTML='<h2 id="onboardTitle">Dodaj pierwsze zadanie</h2>'+
+      '<p class="lead">Powiedz albo wpisz jedną sprawę, którą odkładasz. Od razu przejdziesz ją jako quest z checklistą.</p>'+
+      '<button type="button" class="secondary" data-onboard="mic">🎙 Powiedz zadanie</button>'+
+      '<p class="status" id="onboardMicStatus" aria-live="polite"></p>'+
+      '<label for="onboardTaskInput">Albo wpisz tutaj</label>'+
+      '<textarea id="onboardTaskInput" placeholder="np. posprzątać kuchnię, odpisać na maila, zrobić pranie…"></textarea>'+
+      '<div class="chips" id="onboardExamples">'+
+      '<button type="button">Posprzątać kuchnię</button><button type="button">Zrobić pranie</button>'+
+      '<button type="button">Odpisać na ważnego maila</button><button type="button">Wychodzę z domu</button></div>'+
+      '<p class="note" id="onboardNote" aria-live="polite"></p>'+
+      '<button type="button" class="primary" data-onboard="start">Zacznij pierwszy quest</button>'+
+      '<div class="row"><button type="button" data-onboard="back">← Wstecz</button>'+
+      '<button type="button" data-onboard="skip">Pomiń i przejdź do pulpitu</button></div>';
+  }
+}
+function openOnboarding(fromProfile){
+  onboardStep=0;
+  $("#onboarding").classList.remove("hidden");
+  renderOnboarding();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("#onboarding").addEventListener("click",function(e){
+  const themeBtn=e.target.closest("[data-onboard-theme]");
+  if(themeBtn){applyTheme(themeBtn.dataset.onboardTheme);renderOnboarding();return;}
+  const example=e.target.closest("#onboardExamples button");
+  if(example){$("#onboardTaskInput").value=example.textContent;return;}
+  const b=e.target.closest("[data-onboard]"); if(!b)return;
+  const action=b.dataset.onboard;
+  if(action==="next"&&onboardStep<2){onboardStep++;renderOnboarding();}
+  if(action==="back"&&onboardStep>0){onboardStep--;renderOnboarding();}
+  if(action==="skip"){finishOnboarding();showSection("pulpit");}
+  if(action==="mic")startRecognition("onboardTaskInput");
+  if(action==="start"){
+    const text=$("#onboardTaskInput").value.trim();
+    if(!text){
+      $("#onboardNote").textContent="Wpisz zadanie, podyktuj je albo wybierz przykład powyżej.";
+      $("#onboardTaskInput").focus();return;
+    }
+    const quest=makeQuest(text);
+    queue.unshift(quest); saveQueue();
+    finishOnboarding();
+    startQuest(quest);
+  }
+});
+$("#reopenOnboardingBtn").onclick=function(){openOnboarding(true);};
 
 /* ---------- Wsparcie projektu (dobrowolne, bez płatności w prototypie) ---------- */
 $("#supportBtn").onclick=function(){
@@ -1800,10 +2251,13 @@ applyTheme(theme);
 renderLife();
 renderGuide();
 renderLibrary();
+renderRewards();
 saveQueue();
 renderTrainer();
 setTimer();
 showSection("pulpit");
+renderHints();
+if(shouldShowOnboarding())openOnboarding(false);
 </script>
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){});});}
