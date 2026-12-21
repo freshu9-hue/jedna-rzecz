@@ -1,12 +1,12 @@
 /* Jedna Rzecz — service worker z automatycznymi aktualizacjami.
  *
  * PUBLIKACJA NOWEJ WERSJI: wgraj razem nowy index.html i ten plik sw.js,
- * zmieniając wersję w nazwie cache poniżej (np. jedna-rzecz-v11.1, potem v12).
+ * zmieniając wersję w nazwie cache poniżej (np. jedna-rzecz-v12.1, potem v12).
  * Przeglądarka wykrywa zmianę sw.js, instaluje nową wersję w tle, a aplikacja
  * pokazuje użytkownikowi baner „Jest nowa wersja aplikacji”.
  * Dane użytkownika (localStorage) nie są tu w żaden sposób czyszczone.
  */
-const CACHE = 'jedna-rzecz-v11';
+const CACHE = 'jedna-rzecz-v12';
 const ASSETS = [
   './',
   './index.html',
